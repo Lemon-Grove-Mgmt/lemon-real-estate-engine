@@ -264,6 +264,9 @@ export const toCollect = (u: UpkeepData) => u.poolEarnings + u.poolWaiting;
 export const nextUnlock = (u: UpkeepData, now: bigint) => u.poolEntries?.find((e) => e.unlock > now) ?? null;
 
 /** LEMX per token from the price feed (USD per LEMX, 8 decimals), 18 decimals; 0 when there's no price. */
+/** Principal investors are still owed: every deposit not yet repaid. */
+export const owedPrincipal = (v: { deposits: readonly Deposit[] }) => v.deposits.reduce((t, d) => (d.repaid ? t : t + d.principal), 0n);
+
 export const lemxMarket = (u: UpkeepData) => (u.lemxPrice ? 10n ** 26n / u.lemxPrice : 0n);
 
 /** Slices in the LEMX purchase: those done plus those its remaining USDT still covers. */
@@ -507,7 +510,9 @@ export function derive(v: View): Derived {
     );
   } else if (s.lemxHeld > 0n)
     t.push(
-      u.lemxLockable
+      u.lemxLockable === null
+        ? { id: 'held', severity: 'info', title: 'LEMX waiting to be locked', detail: "The pool can't be read right now, so the page can't tell whether it's enough to lock. Try again later.", section: 'surplus', need: null }
+        : u.lemxLockable
         ? { id: 'held', severity: 'action', title: 'LEMX waiting to be locked', detail: 'It was collected from a LEMX purchase and isn’t in the pool yet. Lock it now.', quick: { action: 'depositHeldLemx', label: 'Lock LEMX' }, section: 'surplus', need: null }
         : { id: 'held', severity: 'info', title: 'LEMX waiting to be locked', detail: "It's below the pool's minimum deposit. It can be locked once a later purchase adds to it.", section: 'surplus', need: null },
     );

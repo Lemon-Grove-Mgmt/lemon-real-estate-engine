@@ -7,9 +7,10 @@ import { usePublicClient } from 'wagmi';
 import { projectAbi } from '../abi';
 import { POOL_PAUSED } from '../errors';
 import { parseAmount, plainAmount } from '../format';
-import { feeFor, feeNote, lemxOutcome } from './actions';
+import { closeLemxFee, feeFor, feeNote, lemxOutcome } from './actions';
 import { DO, H } from './help';
 import { ActionButton, Addr, AmountInput, Badge, Bar, Callout, Card, ConfirmButton, Field, Kv, Kvs, Line, Stat, TipButton, checkAmount, duration, lowerFirst, relative } from './ui';
+import { OverFund, overFund } from './Repayment';
 import { lemxMarket, swapSlices, useD, useV } from './view';
 
 export function Surplus() {
@@ -60,6 +61,7 @@ function Split() {
     const rest = net > used ? plainAmount(net - used, v.token.decimals) : '0';
     [setRepay, setDev, setComp][which](rest);
   };
+  const extra = overFund(v, vals[0] ?? 0n);
   const after = { payoff: s.payoffPool + (vals[0] ?? 0n), dev: s.devBalance + (vals[1] ?? 0n), comp: s.compoundPending + (vals[2] ?? 0n), net: net - total };
   return (
     <Card title="Split earnings" help={H.split} subtitle="Share earnings between repaying investors early, development funds for the company, and buying LEMX.">
@@ -89,6 +91,7 @@ function Split() {
             need="MANAGER_ROLE"
             disabled={!ok}
             reason={!d.current || d.waiting ? 'Investors have to be current first.' : 'Enter amounts within the earnings available.'}
+            confirm={extra > 0n ? { label: 'Split anyway', body: <OverFund extra={extra} /> } : undefined}
             run={async (ctx) => {
               await ctx.send('Split earnings', { functionName: 'split', args: vals.map((x) => x ?? 0n) });
               ctx.done(`Shared out ${v.amount(total)}.`);
@@ -188,6 +191,7 @@ function Compounding() {
   const sw = v.u.swap;
   const slip = v.config.compoundSlippageBps;
   const fee = feeFor(v, 'deposit');
+  const closeFee = closeLemxFee(v);
   // Purchases start slippage below the feed's market.
   const market18 = lemxMarket(v.u);
   const floor18 = (market18 * (10_000n - slip)) / 10_000n;
@@ -226,11 +230,11 @@ function Compounding() {
           <ActionButton
             title="Finish buying LEMX"
             tip={DO.finalizeCompound}
-            note={feeNote(v, fee)}
-            disabled={fee === null}
+            note={feeNote(v, closeFee)}
+            disabled={closeFee === null}
             reason="The pool's BNB fee can't be priced right now."
             run={async (ctx) => {
-              const rc = await ctx.send('Finish buying LEMX', { functionName: 'finalizeCompound', value: fee || undefined });
+              const rc = await ctx.send('Finish buying LEMX', { functionName: 'finalizeCompound', value: closeFee || undefined });
               ctx.done(`Purchase finished. ${lemxOutcome(rc, v)}`.trim());
             }}
           >
@@ -279,8 +283,8 @@ function Compounding() {
               confirm="Cancel purchase"
               need="MANAGER_ROLE"
               danger
-              disabled={fee === null}
-              note={feeNote(v, fee)}
+              disabled={closeFee === null}
+              note={feeNote(v, closeFee)}
               body={
                 <p>
                   What hasn't been swapped goes back to the money set aside for LEMX. The LEMX bought so far is collected into the project. Locking it in the pool is a separate step, once there's at least the pool's minimum
@@ -288,7 +292,7 @@ function Compounding() {
                 </p>
               }
               run={async (ctx) => {
-                const rc = await ctx.send('Cancel the LEMX purchase', { functionName: 'cancelCompound', value: fee || undefined });
+                const rc = await ctx.send('Cancel the LEMX purchase', { functionName: 'cancelCompound', value: closeFee || undefined });
                 ctx.done(`Purchase cancelled. ${lemxOutcome(rc, v)}`.trim());
               }}
             />
@@ -315,7 +319,7 @@ function Compounding() {
               tip={DO.depositHeldLemx}
               note={feeNote(v, fee)}
               disabled={!v.u.lemxLockable || fee === null || v.u.poolPaused}
-              reason={!v.u.lemxLockable ? "Still below the pool's minimum." : v.u.poolPaused ? POOL_PAUSED : "The pool's BNB fee can't be priced right now."}
+              reason={v.u.lemxLockable === null ? "The pool can't be read right now." : !v.u.lemxLockable ? "Still below the pool's minimum." : v.u.poolPaused ? POOL_PAUSED : "The pool's BNB fee can't be priced right now."}
               run={async (ctx) => {
                 await ctx.send('Lock held LEMX', { functionName: 'depositHeldLemx', value: fee || undefined });
                 ctx.done('LEMX locked in the pool.');

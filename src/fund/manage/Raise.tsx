@@ -9,7 +9,7 @@ import { feeFor, feeNote } from './actions';
 import { ixProblem, useIxInvestors } from './ix';
 import { DO, H } from './help';
 import { InfoTip } from './Tip';
-import { ActionButton, Addr, AmountInput, Badge, Bar, Callout, Card, ConfirmButton, Empty, Field, Kv, Kvs, Stat, TipButton, checkAmount } from './ui';
+import { ActionButton, Addr, AmountInput, Badge, Bar, Callout, Card, ConfirmButton, Empty, Field, Kv, Kvs, Stat, TipButton, checkAmount, notAWallet } from './ui';
 import { dust, useV } from './view';
 
 export function Raise() {
@@ -161,14 +161,16 @@ function InvestorForm({ initial, onDone }: { initial: Editing | null; onDone: ()
   const [who, setWho] = useState<string>(initial?.investor ?? '');
   const [cls, setCls] = useState(initial?.class ?? 1);
   const [ref, setRef] = useState(initial?.referrer && initial.referrer !== zeroAddress ? initial.referrer : '');
-  const whoOk = isAddress(who.trim());
-  const refOk = !ref.trim() || isAddress(ref.trim());
+  // A wallet already on the list can still be changed or removed, whatever it is.
   const editing = !!initial;
+  const whoOff = editing ? undefined : notAWallet(v, who);
+  const whoOk = isAddress(who.trim()) && !whoOff;
+  const refOk = !ref.trim() || isAddress(ref.trim());
   return (
     <div className="mg-subpanel">
       <h3>{editing ? 'Change an investor' : 'Approve an investor'}</h3>
       <div className="mg-form-row">
-        <Field label="Wallet" error={who.trim() && !whoOk ? "That isn't a wallet address." : undefined}>
+        <Field label="Wallet" error={whoOff ?? (who.trim() && !whoOk ? "That isn't a wallet address." : undefined)}>
           {(id, d) => <input id={id} aria-describedby={d} className="mg-input mg-mono" value={who} onChange={(e) => setWho(e.target.value)} placeholder="0x…" disabled={editing} autoComplete="off" spellCheck={false} />}
         </Field>
         <Field
@@ -249,12 +251,13 @@ function Credited({ open, remaining }: { open: boolean; remaining: bigint }) {
         ? `The credit can be at most ${v.amount(maxCredit)} (${Number(bps) / 100}% over the ${v.token.symbol} received).`
         : undefined;
   const amountsOff = !!(cErr || pErr || premiumErr);
-  const ok = isAddress(who.trim()) && !!c && !!p && !premiumErr;
+  const whoOff = notAWallet(v, who);
+  const ok = isAddress(who.trim()) && !whoOff && !!c && !!p && !premiumErr;
   return (
     <Card title="Record a deposit made off the site" help={H.credited} subtitle={`For a wire or other payment: credit the investor's full principal while paying in the ${v.token.symbol} actually received (after fees on the way in).`}>
       {!open && <Callout tone="warn">Deposits aren't accepted right now (the raise is closed, filled, paused or stopped).</Callout>}
       <div className="mg-form">
-        <Field label="Investor" hint="Must be on the allowlist.">
+        <Field label="Investor" hint="Must be on the allowlist." error={whoOff}>
           {(id, d) => (
             <>
               <input id={id} aria-describedby={d} className="mg-input mg-mono" list={`${id}-list`} value={who} onChange={(e) => setWho(e.target.value)} placeholder="0x…" autoComplete="off" spellCheck={false} />
@@ -283,7 +286,7 @@ function Credited({ open, remaining }: { open: boolean; remaining: bigint }) {
           tip={DO.record}
           need="OPERATIONS_ROLE"
           disabled={!ok || !open}
-          reason={!open ? "Deposits aren't accepted right now." : amountsOff ? 'Fix the amounts above.' : who.trim() && !isAddress(who.trim()) ? "That isn't a wallet address." : 'Fill in the investor and both amounts.'}
+          reason={!open ? "Deposits aren't accepted right now." : amountsOff ? 'Fix the amounts above.' : whoOff ? whoOff : who.trim() && !isAddress(who.trim()) ? "That isn't a wallet address." : 'Fill in the investor and both amounts.'}
           run={async (ctx) => {
             await ctx.send('Record the deposit', { functionName: 'creditedDeposit', args: [who.trim() as Address, c!, p!] }, { pulls: p! });
             ctx.done(`Credited ${v.amount(c!)} to ${who.trim().slice(0, 8)}….`);

@@ -6,7 +6,7 @@ import { formatUnits } from 'viem';
 import { usePublicClient } from 'wagmi';
 import { formatTime } from '../format';
 import { POOL_PAUSED } from '../errors';
-import { POOL_ONLY, QUICK_FEE, feeFor, feeNote, quick } from './actions';
+import { POOL_ONLY, QUICK_FEE, closeLemxFee, feeFor, feeNote, quick } from './actions';
 import type { IxEvent } from './ix';
 import { DO, PAGE_HELP } from './help';
 import { useTip } from './Tip';
@@ -78,7 +78,9 @@ export function TaskList({ tasks, empty, links = true }: { tasks: Task[]; empty?
     <ul className="mg-tasks">
       {tasks.map((t) => {
         const feeKind = t.quick && QUICK_FEE[t.quick.action];
-        const noFee = feeKind && v.u.fees === null;
+        // Finish needs no fee on a version 6 project; the rest wait until the pool's fee can be priced.
+        const fee = t.quick?.action === 'finalizeCompound' ? closeLemxFee(v) : feeKind ? feeFor(v, feeKind) : undefined;
+        const noFee = fee === null;
         const paused = Boolean(t.quick && v.u.poolPaused && POOL_ONLY.has(t.quick.action));
         return (
           <li key={t.id}>
@@ -101,9 +103,9 @@ export function TaskList({ tasks, empty, links = true }: { tasks: Task[]; empty?
                   small
                   title={t.title}
                   tip={DO[t.quick.action]}
-                  note={feeKind ? feeNote(v, feeFor(v, feeKind)) : undefined}
+                  note={fee ? feeNote(v, fee) : undefined}
                   need={t.need}
-                  disabled={Boolean(noFee) || paused}
+                  disabled={noFee || paused}
                   reason={paused ? POOL_PAUSED : "The pool's BNB fee can't be priced right now. Try again later."}
                   run={(ctx) => quick(ctx, v, client!, t.quick!.action, t.quick!.arg)}
                 >

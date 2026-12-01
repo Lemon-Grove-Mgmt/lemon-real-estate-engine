@@ -15,7 +15,7 @@ export function ManageLink({ sites, trust, chainId, current }: { sites: Listing[
   // No reads until a wallet connects, and none for an owner, who always gets the link.
   // The indexer is read once per page here, not polled.
   const look = Boolean(address) && !owner;
-  const { projects } = useSiteProjects(sites, trust, chainId, look, false);
+  const { projects } = useSiteProjects(sites, trust, chainId, look, false, false);
   const links = useQueries({ queries: projects.map((l) => ({ ...linkQuery(client, trust, l.project), enabled: Boolean(client) && look })) });
   const roles = useQueries({ queries: projects.map((l, i) => rolesQuery(client, l.project, address, look && links[i].data?.trusted === true)) });
   if (!address || !(owner || roles.some((r) => duties(r.data)))) return null;

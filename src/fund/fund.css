@@ -373,6 +373,7 @@ a.mg-btn { text-decoration: none; }
 .mg-card:not(.mg-flush) .mg-table th:first-child, .mg-card:not(.mg-flush) .mg-table td:first-child { padding-left: 0; }
 .mg-card:not(.mg-flush) .mg-table th:last-child, .mg-card:not(.mg-flush) .mg-table td:last-child { padding-right: 0; }
 .mg-done-row td { color: var(--muted); }
+.mg-list { margin: 4px 0 6px; padding-left: 1.2em; }
 .mg-rows { list-style: none; margin: 0; padding: 0; display: grid; }
 .mg-rows > li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: .88rem; }
 .mg-rows > li:last-child { border-bottom: 0; }

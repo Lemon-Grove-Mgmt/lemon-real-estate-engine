@@ -11,7 +11,7 @@ import { OWNER_ROLE_ID, ROLES, ROLE_ID, ROLE_LABEL, type Role } from '../roles';
 import { ixProblem, useIxProject } from './ix';
 import { yearly } from './Overview';
 import { DO, H, ROLE_HELP } from './help';
-import { ActionButton, Addr, Badge, Callout, Card, ConfirmButton, Field, Kv, Kvs } from './ui';
+import { ActionButton, Addr, Badge, Callout, Card, ConfirmButton, Field, Kv, Kvs, notAWallet } from './ui';
 import { useV } from './view';
 
 const CARDS = ['OWNER_ROLE', ...ROLES] as const;
@@ -235,7 +235,7 @@ function WalletRow({ label, help, current, pending, propose, accept }: { label: 
         </Callout>
       )}
       <div className="mg-inline">
-        <Field label={`Propose a new ${label.toLowerCase()}`} error={next.trim() && !isAddress(next.trim()) ? "That isn't a wallet address." : undefined}>
+        <Field label={`Propose a new ${label.toLowerCase()}`} error={notAWallet(v, next) ?? (next.trim() && !isAddress(next.trim()) ? "That isn't a wallet address." : undefined)}>
           {(id, d) => <input id={id} aria-describedby={d} className="mg-input mg-mono" placeholder="0x…" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="off" spellCheck={false} />}
         </Field>
         <ActionButton
@@ -243,8 +243,8 @@ function WalletRow({ label, help, current, pending, propose, accept }: { label: 
           title={`Propose a ${label.toLowerCase()}`}
           tip={DO.propose}
           need="ADMIN_ROLE"
-          disabled={!isAddress(next.trim())}
-          reason="Enter a wallet address."
+          disabled={!isAddress(next.trim()) || Boolean(notAWallet(v, next))}
+          reason={notAWallet(v, next) ?? 'Enter a wallet address.'}
           run={async (ctx) => {
             await ctx.send(`Propose a ${label.toLowerCase()}`, { functionName: propose, args: [next.trim() as Address] });
             ctx.done('Proposed. The current wallet has to accept it.');

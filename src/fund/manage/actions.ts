@@ -139,6 +139,14 @@ export async function payInvestors(ctx: JobCtx, v: View, client: PublicClient) {
 /** The BNB fee a payable call sends: the pool's fee on deposits or on withdrawals. */
 export const feeFor = (v: View, kind: 'deposit' | 'withdraw') => (v.u.fees ? v.u.fees[kind] : null);
 
+/**
+ * The BNB fee Finish and Cancel of a LEMX purchase send. Since contract
+ * version 6 they only collect the LEMX into the project and never call the
+ * pool, so they need none and don't wait for the fee to be priced. An older
+ * project locks the LEMX in the same call and needs the pool's deposit fee.
+ */
+export const closeLemxFee = (v: View) => (v.u.version >= 6n ? 0n : feeFor(v, 'deposit'));
+
 /** The line under a fee-paying button: what it sends, so the wallet's amount is no surprise. None without a fee. */
 export function feeNote(v: View, fee: bigint | null) {
   if (!fee) return undefined;
@@ -165,7 +173,7 @@ export async function quick(ctx: JobCtx, v: View, client: PublicClient, action: 
       return ctx.done(`Repaid ${v.amount(count(rc, v, 'BalloonPaid').total)}.`);
     }
     case 'finalizeCompound': {
-      const rc = await ctx.send('Finish buying LEMX', { functionName: 'finalizeCompound', value: fee('deposit') });
+      const rc = await ctx.send('Finish buying LEMX', { functionName: 'finalizeCompound', value: closeLemxFee(v) || undefined });
       return ctx.done(`Purchase finished. ${lemxOutcome(rc, v)}`.trim());
     }
     case 'depositHeldLemx':
