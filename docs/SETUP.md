@@ -133,16 +133,17 @@ things are set up once for the whole org, not per client:
    `chainId` is 97 (BSC testnet) or 56 (BSC). `factories` and `lens` come
    from real-estate-fund's `contracts/deployments/`: `bsc-latest.json` for
    mainnet, `bscTestnet*-latest.json` for testnet. For mainnet that's
-   VERSION 6, live since 2026-11-17:
+   VERSION 6, on the factory redeployed 2026-11-30 for the new Loans pool:
 
    | Mainnet (`chainId` 56) | Value |
    |---|---|
-   | `factories` | `["0x7bB92060769225e8e918f6233d1E95EBEeC6CF79"]` |
+   | `factories` | `["0x77E9dCdc28691a016f5B4e1ef7A2C4e6f5CD9a68"]` |
    | `lens` | `0x1Ebe90dF6d4F620A8A4f4d223C880d392ca5D34f` |
    | `indexerUrl` | `https://real-estate-indexer-mainnet.clients-lemon.workers.dev` |
 
-   The VERSION 5 mainnet factory (`0xA3cC…d00c`) is retired: don't use it
-   for new sites. The example above is the testnet sandbox that the stage
+   The earlier mainnet factories (`0x7bB9…CF79`, VERSION 6, and
+   `0xA3cC…d00c`, VERSION 5) are tied to the Loans contracts retired on
+   2026-11-29, which no longer answer: don't use them. The example above is the testnet sandbox that the stage
    site and the testnet indexer use.
 
    `walletConnectProjectId` is loans-dapp's Reown project ID. It has no
