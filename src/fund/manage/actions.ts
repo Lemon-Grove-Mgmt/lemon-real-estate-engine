@@ -148,6 +148,9 @@ export const feeFor = (v: View, kind: 'deposit' | 'withdraw') => (v.u.fees ? v.u
  */
 export const closeLemxFee = (v: View) => (v.u.version === null ? null : v.u.version >= 6n ? 0n : feeFor(v, 'deposit'));
 
+/** Why Finish and Cancel are off when closeLemxFee has no answer. */
+export const closeLemxOff = (v: View) => (v.u.version === null ? "The project's contract version can't be read right now. Try again later." : "The pool's BNB fee can't be priced right now. Try again later.");
+
 /** The line under a fee-paying button: what it sends, so the wallet's amount is no surprise. None without a fee. */
 export function feeNote(v: View, fee: bigint | null) {
   if (!fee) return undefined;

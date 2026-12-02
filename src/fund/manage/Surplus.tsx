@@ -7,7 +7,7 @@ import { usePublicClient } from 'wagmi';
 import { projectAbi } from '../abi';
 import { POOL_PAUSED } from '../errors';
 import { parseAmount, plainAmount } from '../format';
-import { closeLemxFee, feeFor, feeNote, lemxOutcome } from './actions';
+import { closeLemxFee, closeLemxOff, feeFor, feeNote, lemxOutcome } from './actions';
 import { DO, H } from './help';
 import { ActionButton, Addr, AmountInput, Badge, Bar, Callout, Card, ConfirmButton, Field, Kv, Kvs, Line, Stat, TipButton, checkAmount, duration, lowerFirst, relative } from './ui';
 import { OverFund, overFund } from './Repayment';
@@ -232,7 +232,7 @@ function Compounding() {
             tip={DO.finalizeCompound}
             note={feeNote(v, closeFee)}
             disabled={closeFee === null}
-            reason="The pool's BNB fee can't be priced right now."
+            reason={closeLemxOff(v)}
             run={async (ctx) => {
               const rc = await ctx.send('Finish buying LEMX', { functionName: 'finalizeCompound', value: closeFee || undefined });
               ctx.done(`Purchase finished. ${lemxOutcome(rc, v)}`.trim());
@@ -284,6 +284,7 @@ function Compounding() {
               need="MANAGER_ROLE"
               danger
               disabled={closeFee === null}
+              reason={closeLemxOff(v)}
               note={feeNote(v, closeFee)}
               body={
                 <p>

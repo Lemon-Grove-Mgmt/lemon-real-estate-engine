@@ -6,7 +6,7 @@ import { formatUnits } from 'viem';
 import { usePublicClient } from 'wagmi';
 import { formatTime } from '../format';
 import { POOL_PAUSED } from '../errors';
-import { POOL_ONLY, QUICK_FEE, closeLemxFee, feeFor, feeNote, quick } from './actions';
+import { POOL_ONLY, QUICK_FEE, closeLemxFee, closeLemxOff, feeFor, feeNote, quick } from './actions';
 import type { IxEvent } from './ix';
 import { DO, PAGE_HELP } from './help';
 import { useTip } from './Tip';
@@ -106,7 +106,7 @@ export function TaskList({ tasks, empty, links = true }: { tasks: Task[]; empty?
                   note={fee ? feeNote(v, fee) : undefined}
                   need={t.need}
                   disabled={noFee || paused}
-                  reason={paused ? POOL_PAUSED : "The pool's BNB fee can't be priced right now. Try again later."}
+                  reason={paused ? POOL_PAUSED : t.quick.action === 'finalizeCompound' ? closeLemxOff(v) : "The pool's BNB fee can't be priced right now. Try again later."}
                   run={(ctx) => quick(ctx, v, client!, t.quick!.action, t.quick!.arg)}
                 >
                   {t.quick.label}
