@@ -263,10 +263,10 @@ export const toCollect = (u: UpkeepData) => u.poolEarnings + u.poolWaiting;
 /** The next of the project's pool deposits to unlock, by the pool's own date; null when none is still locked or the pool can't list them. */
 export const nextUnlock = (u: UpkeepData, now: bigint) => u.poolEntries?.find((e) => e.unlock > now) ?? null;
 
-/** LEMX per token from the price feed (USD per LEMX, 8 decimals), 18 decimals; 0 when there's no price. */
 /** Principal investors are still owed: every deposit not yet repaid. */
 export const owedPrincipal = (v: { deposits: readonly Deposit[] }) => v.deposits.reduce((t, d) => (d.repaid ? t : t + d.principal), 0n);
 
+/** LEMX per token from the price feed (USD per LEMX, 8 decimals), 18 decimals; 0 when there's no price. */
 export const lemxMarket = (u: UpkeepData) => (u.lemxPrice ? 10n ** 26n / u.lemxPrice : 0n);
 
 /** Slices in the LEMX purchase: those done plus those its remaining USDT still covers. */

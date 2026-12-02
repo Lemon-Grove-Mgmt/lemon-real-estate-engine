@@ -128,8 +128,8 @@ export async function payInvestors(ctx: JobCtx, v: View, client: PublicClient) {
       return finish(run === 1 ? 'Payments were already current.' : paySummary(t, v, true), block.timestamp);
     }
     const from = blocked !== NONE && blocked < cursor ? blocked : cursor;
-    const count = await payCountThatFits(client, p, from, PAY_BATCH);
-    const rc = await ctx.send(run === 1 ? 'Pay investors' : `Pay investors (run ${run})`, { functionName: 'payDue', args: [from, count] });
+    const batch = await payCountThatFits(client, p, from, PAY_BATCH);
+    const rc = await ctx.send(run === 1 ? 'Pay investors' : `Pay investors (run ${run})`, { functionName: 'payDue', args: [from, batch] });
     tallyReceipt(t, rc, v);
     if (t.waiting) return finish(paySummary(t, v, false), block.timestamp);
   }
@@ -144,8 +144,9 @@ export const feeFor = (v: View, kind: 'deposit' | 'withdraw') => (v.u.fees ? v.u
  * version 6 they only collect the LEMX into the project and never call the
  * pool, so they need none and don't wait for the fee to be priced. An older
  * project locks the LEMX in the same call and needs the pool's deposit fee.
+ * Null while the version can't be read: guessing could send a fee for nothing.
  */
-export const closeLemxFee = (v: View) => (v.u.version >= 6n ? 0n : feeFor(v, 'deposit'));
+export const closeLemxFee = (v: View) => (v.u.version === null ? null : v.u.version >= 6n ? 0n : feeFor(v, 'deposit'));
 
 /** The line under a fee-paying button: what it sends, so the wallet's amount is no surprise. None without a fee. */
 export function feeNote(v: View, fee: bigint | null) {

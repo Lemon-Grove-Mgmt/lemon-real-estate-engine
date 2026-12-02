@@ -19,12 +19,13 @@ export function formatAmount(value: bigint, decimals: number, dp = 2): string {
  * read safely. A comma is a thousands separator only in groups of three
  * ("10,000.50"); otherwise it's the decimal comma most of the world types,
  * and the only one a phone's keypad offers there ("10000,50", "10.000,50").
- * Stripping every comma would read "10000,50" as 1,000,050.
+ * Stripping every comma would read "10000,50" as 1,000,050. A group never
+ * starts with 0, so "0,125" is a decimal and not 125.
  */
 function plainNumber(typed: string): string | null {
   if (!typed.includes(',')) return /^\d*\.?\d*$/.test(typed) ? typed : null;
-  if (/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(typed)) return typed.replace(/,/g, '');
-  if (/^\d{1,3}(\.\d{3})+,\d*$/.test(typed)) return typed.replace(/\./g, '').replace(',', '.');
+  if (/^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(typed)) return typed.replace(/,/g, '');
+  if (/^[1-9]\d{0,2}(\.\d{3})+,\d*$/.test(typed)) return typed.replace(/\./g, '').replace(',', '.');
   if (/^\d*,\d*$/.test(typed)) return typed.replace(',', '.');
   return null;
 }

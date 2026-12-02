@@ -625,15 +625,16 @@ function CreateForm({ factory, account, owners, chain, onCreated }: { factory: F
   );
 }
 
+const HIGH_INTEREST = PCT / 10n; // 10% per cycle
+const HIGH_MGMT_FEE = PCT / 20n; // 5% per cycle
+const HIGH_RENEWAL_FEE = PCT / 10n; // 10%, once
+const LONG_TERM = 30n * UNIT_SECONDS.years;
+
 /**
  * Terms the factory accepts that are far from anything usual, where a slip is
  * more likely than an intention (20 typed for 2%). Not refused: the review
  * names them so they're read twice.
  */
-const HIGH_INTEREST = PCT / 10n; // 10% per cycle
-const HIGH_MGMT_FEE = PCT / 20n; // 5% per cycle
-const HIGH_RENEWAL_FEE = PCT / 10n; // 10%, once
-const LONG_TERM = 30n * UNIT_SECONDS.years;
 function unusualTerms(p: { usInterestRate: bigint; globalInterestRate: bigint; mgmtRate: bigint; renewalFeeRate: bigint; term: bigint; renewalTerm: bigint }, cycle: bigint) {
   const out: string[] = [];
   const each = `every ${formatDuration(cycle)}`;

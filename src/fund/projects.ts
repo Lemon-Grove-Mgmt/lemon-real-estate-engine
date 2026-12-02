@@ -116,6 +116,7 @@ const creatorQuery = (client: PublicClient | undefined, trust: Trust, indexer: s
         const at = await client!.readContract({ address: factory, abi: projectFactoryAbi, functionName: 'predictProjectAddress', args: [creator!, owner!, salt] });
         return same(at, project) ? creator! : null;
       }
+      if (!indexer) return null;
       const r = await fetch(`${indexer}/v1/projects/${project.toLowerCase()}`);
       if (r.status === 404) return null;
       if (!r.ok) throw new Error(`indexer: HTTP ${r.status}`);

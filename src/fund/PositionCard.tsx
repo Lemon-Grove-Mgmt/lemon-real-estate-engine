@@ -44,12 +44,12 @@ export function PositionCard({ p, ctx }: { p: Position; ctx: PositionContext }) 
     if (!plan) return;
     setBusy(true);
     setPaid(null);
+    let total = 0n;
     try {
       // Older deposits are paid first. With many of them, or many cycles owed, that's more than
       // one transaction can hold, so it goes in as many as it takes, under one toast.
       const toast = newToast();
       const end = plan.from + plan.count;
-      let total = 0n;
       for (let from = plan.from, part = 1; from < end; part++) {
         const count = client ? await payCountThatFits(client, project, from, end - from) : end - from;
         const receipt = await send(
@@ -66,7 +66,8 @@ export function PositionCard({ p, ctx }: { p: Position; ctx: PositionContext }) 
       }
       setPaid(total);
     } catch {
-      // The toast says why.
+      // The toast says why. What earlier parts paid still shows.
+      if (total > 0n) setPaid(total);
     } finally {
       setBusy(false);
     }

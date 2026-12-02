@@ -445,8 +445,8 @@ export const upkeepQuery = (client: PublicClient | undefined, lens: Address, pro
         overdue: ok(overdue),
         fees,
         lemxPrice: ok(lemxPrice),
-        /** The contract version, which is its factory's; 0 if the factory didn't say. */
-        version: (ok(version) as bigint | null) ?? 0n,
+        /** The contract version, which is its factory's; null if the factory didn't say. */
+        version: ok(version) as bigint | null,
         lemxLockable,
         swap,
       };

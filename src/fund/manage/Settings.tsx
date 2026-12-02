@@ -202,6 +202,7 @@ function WalletRow({ label, help, current, pending, propose, accept }: { label: 
   const v = useV();
   const [next, setNext] = useState('');
   const mine = v.account?.toLowerCase() === current.toLowerCase();
+  const nextOff = notAWallet(v, next);
   return (
     <div className="mg-wallet-row">
       <div className="mg-line">
@@ -235,7 +236,7 @@ function WalletRow({ label, help, current, pending, propose, accept }: { label: 
         </Callout>
       )}
       <div className="mg-inline">
-        <Field label={`Propose a new ${label.toLowerCase()}`} error={notAWallet(v, next) ?? (next.trim() && !isAddress(next.trim()) ? "That isn't a wallet address." : undefined)}>
+        <Field label={`Propose a new ${label.toLowerCase()}`} error={nextOff ?? (next.trim() && !isAddress(next.trim()) ? "That isn't a wallet address." : undefined)}>
           {(id, d) => <input id={id} aria-describedby={d} className="mg-input mg-mono" placeholder="0x…" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="off" spellCheck={false} />}
         </Field>
         <ActionButton
@@ -243,8 +244,8 @@ function WalletRow({ label, help, current, pending, propose, accept }: { label: 
           title={`Propose a ${label.toLowerCase()}`}
           tip={DO.propose}
           need="ADMIN_ROLE"
-          disabled={!isAddress(next.trim()) || Boolean(notAWallet(v, next))}
-          reason={notAWallet(v, next) ?? 'Enter a wallet address.'}
+          disabled={!isAddress(next.trim()) || Boolean(nextOff)}
+          reason={nextOff ?? 'Enter a wallet address.'}
           run={async (ctx) => {
             await ctx.send(`Propose a ${label.toLowerCase()}`, { functionName: propose, args: [next.trim() as Address] });
             ctx.done('Proposed. The current wallet has to accept it.');
