@@ -146,7 +146,8 @@ export function useSiteProjects(listings: Listing[], trust: Trust, chainId: numb
       if (isAddress(project) && ![...listings, ...out].some((l) => same(l.project, project))) out.push({ project: getAddress(project), name: String(name ?? ''), by });
     };
     for (const p of ix.data ?? []) if (isTrustedOwner(trust, p.creator) && isTrustedOwner(trust, p.owner)) add(p.address, p.name);
-    for (const c of mine) add(c.project, c.name, { factory: c.factory, creator: c.creator, owner: c.owner, salt: c.salt });
+    // An entry stored before proofs were kept has none: it is looked up at the indexer like any other project.
+    for (const c of mine) add(c.project, c.name, c.salt ? { factory: c.factory, creator: c.creator, owner: c.owner, salt: c.salt } : undefined);
     return out;
   }, [listings, ix.data, mine, trust.trustedOwners]);
   const creators = useQueries({ queries: candidates.map((c) => creatorQuery(client, trust, indexer, c.project, c.by, enabled && checkCreators)) });
