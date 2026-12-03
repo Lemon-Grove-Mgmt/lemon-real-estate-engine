@@ -74,6 +74,9 @@ html[data-theme='dark'] body { --ok: color-mix(in srgb, #86efac 60%, var(--text)
 .fp-btn:hover:not(:disabled) { filter: brightness(.95); }
 .fp-btn:disabled { cursor: not-allowed; opacity: .5; }
 .fp-btn-quiet { background: var(--chip); color: var(--text); }
+.fp-linkbtn { font: inherit; color: var(--text); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.fp-linkbtn:disabled { cursor: default; opacity: .6; }
+.fp-leftover { margin-top: .5rem; }
 .fp-btn:focus-visible, .fp-input input:focus-visible, .fp-input button:focus-visible, .fp-address button:focus-visible, .fp-check input:focus-visible {
   outline: 2px solid var(--text); outline-offset: 2px;
 }

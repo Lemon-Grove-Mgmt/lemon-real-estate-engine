@@ -9,7 +9,7 @@ import { useAccount } from 'wagmi';
 import { DEFAULT_NOT_APPROVED, canInvest, type Disclosures } from './disclosures';
 import { formatAmount, formatDuration, formatRate, shortAddress } from './format';
 import { COVER_TARGET, interestCover, paymentHealth, projectStatus } from './health';
-import { InvestForm } from './InvestForm';
+import { InvestForm, LeftoverAllowance } from './InvestForm';
 import { PositionCard } from './PositionCard';
 import { positionsFor } from './positions';
 import { useDeposits, useLinkCheck, useProjectState, useWallet, type Listing, type Trust } from './queries';
@@ -165,6 +165,7 @@ export default function InvestPanel({ listing, trust, chain, disclosures, portfo
           {action}
         </div>
       )}
+      {!open && address && wallet.data && <LeftoverAllowance project={project} token={token} allowance={wallet.data.allowance} />}
 
       {positions.length > 0 && (
         <div className="fp-positions">
