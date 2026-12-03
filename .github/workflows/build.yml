@@ -1,4 +1,4 @@
-# Builds the engine against the demo client content on every push and PR.
+# Type-checks and builds the engine against the demo client content on every push and PR.
 # main is live for every client, so nothing merges unless this passes.
 # deploy-all.yml and stage.yml also call this before rebuilding sites.
 name: Build check
@@ -26,4 +26,6 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Types first: it is quicker than the build and names the file and line.
+      - run: pnpm typecheck
       - run: pnpm build
