@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { usePublicClient } from 'wagmi';
 import { POOL_PAUSED } from '../errors';
-import { NONE, plainAmount } from '../format';
+import { NONE, fieldAmount } from '../format';
 import { feeFor, feeNote, payInvestors, useLastPayRun } from './actions';
 import { BUCKETS, Feed } from './Feed';
 import { ixProblem, useIxActivity, useIxSnapshots } from './ix';
@@ -196,7 +196,7 @@ function Reserves() {
             <TipButton
               className="mg-btn mg-quiet mg-small"
               tip="Fills in the amount that pays every interest cycle due, the management fees on them and those deferred, and refills the reserves."
-              onClick={() => setAmount(plainAmount(catchUp, v.token.decimals))}
+              onClick={() => setAmount(fieldAmount(catchUp, v.token.decimals))}
             >
               Fill in {v.amount(catchUp)}: everything due
             </TipButton>
