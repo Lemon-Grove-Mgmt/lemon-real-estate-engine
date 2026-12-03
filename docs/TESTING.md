@@ -195,6 +195,7 @@ a bookkeeping check that fails is always a failure. Log it (see
 | P.1 ✅ | W3 with deposits on two listings, one of them hidden in the CMS | Both projects' positions, with totals. The hidden listing's has no link |
 | P.2 ✅ | W5 | "This wallet has no investments on this site yet." and "Showing wallet …" |
 | P.3 ✅ | After L.7 and D8.2 | Interest received and **Repaid** match the listing and `state` (cycles paid × interest per cycle) |
+| P.4 ✅ | A wallet with a deposit in a project a trusted owner created and owns, which no listing links to (unlink its listing, or never link it). Open `/portfolio/`. Repeat with the indexer stopped | The position shows under the project's name with no link and "This project has no page on this site at the moment. Your investment and its payments are unaffected." It counts in the totals. A project someone else created naming a trusted owner doesn't show. With the indexer stopped, a line says projects without a page couldn't be looked up |
 
 ---
 
@@ -432,6 +433,7 @@ fixed in the commits from 2c67453 on, except those listed as open.
 | P.1–P.3 | Pass |
 | G.1–G.10 | Pass; G.5 and D2.6 again after 1ac32ec: without an indexer the indexer-backed parts no longer flicker, and Check a wallet keeps its text |
 | G.11, G.12, D3.9, D9.4 (Nov 6) | Pass. D3.9 on a build with one class forced (every sandbox project has two rates), including W2 changing an International investor (the option stays) and a US one (US only). D9.4 live on Engine QA: request #2 showed "Requested 9s ago", Claim dimmed until the console funded it, then "2 claimed earlier." G.10 again with the job toast: approve + fund kept both links. G.2's switch toast passes too quickly to read when MetaMask switches without asking |
+| P.4 (Dec 3, anvil fork) | Pass with MetaMask (W1) on a local build against an anvil fork, with a stand-in indexer: W1's 1,000 tUSDT deposit in an unlisted project showed with the note and in the totals, and the forged-creator project didn't. The indexer-stopped line was not run |
 | Failure paths (Nov 6) | With the indexer stopped, the history status's ⓘ says "Couldn't reach the indexer: …". On a build with the lens's overdue list blanked, deposits past maturity still show as matured and the project as Late (worked out from the deposits); the same build showed the exact-time hover on a maturity date. Not triggered: the pool's own error names and a failed project load |
 | D1.5 (old: linking a dashboard-made project), D2.1–D2.6 | Pass; D2.4's company wallet on the second project, its fee wallet on the third |
 | D1.1–D1.4, D1.7, D1.9, D1.10 (Nov 6, anvil fork) | Pass on an anvil fork of BSC testnet with an injected test wallet as W1, not MetaMask; the indexer was the stage indexer through a local proxy. D1.2's project read back every term from `config()`. D1.9: listed from this browser while the indexer can't see the fork. D1.10 with the stage indexer's real "Engine QA project" (owner W1, created by W2): not listed, and its link refused. Also: a wallet given Manager on an unlisted project gets the header's Manage link. All of D1 ran again with MetaMask on testnet on Nov 10 (next row) |
