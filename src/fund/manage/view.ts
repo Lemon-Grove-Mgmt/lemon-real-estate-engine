@@ -257,6 +257,15 @@ export function healthOf(s: State, x: { current: boolean; overdue: boolean }): H
   return 'ok';
 }
 
+/** What Collect would bring in: earnings the pool has credited, plus the project's share of interest still in Loans. */
+export const toCollect = (u: UpkeepData) => u.poolEarnings + u.poolWaiting;
+
+/** The next of the project's pool deposits to unlock, by the pool's own date; null when none is still locked or the pool can't list them. */
+export const nextUnlock = (u: UpkeepData, now: bigint) => u.poolEntries?.find((e) => e.unlock > now) ?? null;
+
+/** Principal investors are still owed: every deposit not yet repaid. */
+export const owedPrincipal = (v: { deposits: readonly Deposit[] }) => v.deposits.reduce((t, d) => (d.repaid ? t : t + d.principal), 0n);
+
 /** LEMX per token from the price feed (USD per LEMX, 8 decimals), 18 decimals; 0 when there's no price. */
 export const lemxMarket = (u: UpkeepData) => (u.lemxPrice ? 10n ** 26n / u.lemxPrice : 0n);
 
@@ -296,7 +305,8 @@ export function derive(v: View): Derived {
   const everything = catchUp
     ? `Adding ${amount(catchUp)} pays everything due${s.mgmtFeeDeferred ? `, including ${amount(s.mgmtFeeDeferred)} of deferred fees,` : ''} and refills the reserves. `
     : '';
-  const collect = u.poolEarnings > 0n ? ({ action: 'sweep', label: 'Collect earnings' } as const) : undefined;
+  const collectable = toCollect(u);
+  const collect = collectable > 0n ? ({ action: 'sweep', label: 'Collect earnings' } as const) : undefined;
 
   // Payments: what investors are owed comes first.
   if (covered)
@@ -344,7 +354,8 @@ export function derive(v: View): Derived {
   const head = v.head;
   const headOverdue = !!head && !head.repaid && BigInt(head.maturity) <= now;
   const otherOverdue = u.overdue.filter((id) => !head || id !== head.id);
-  const ids = (xs: readonly bigint[]) => xs.map((x) => `#${x}`).join(', ');
+  // A long raise can have hundreds past maturity: name the first few.
+  const ids = (xs: readonly bigint[]) => (xs.length > 6 ? `${xs.slice(0, 5).map((x) => `#${x}`).join(', ')} and ${xs.length - 5} more` : xs.map((x) => `#${x}`).join(', '));
   const pastMaturity = `${otherOverdue.length === 1 ? 'Deposit' : 'Deposits'} ${ids(otherOverdue)} ${otherOverdue.length === 1 ? 'is' : 'are'} past maturity`;
   // payoffNext pays the deposit's due cycles first, which fails while it's the one waiting.
   const headBlocked = !!head && waiting && s.blockedFrom === head.id;
@@ -388,13 +399,22 @@ export function derive(v: View): Derived {
     });
 
   // Money that can move now.
-  if (u.poolEarnings > 0n && !waiting)
+  if (u.poolPaused)
+    t.push({
+      id: 'pool-paused',
+      severity: 'info',
+      title: 'The Loans pool is paused',
+      detail: 'Placing principal, collecting earnings, pool withdrawals and locking LEMX wait until it resumes. Paying investors, adding money, splits and repayments still work.',
+      section: 'earnings',
+      need: null,
+    });
+  if (collectable > 0n && !waiting)
     t.push({
       id: 'sweep',
       severity: 'action',
       title: 'Pool earnings ready to collect',
-      detail: 'Collecting fills the interest reserve, then the management reserve, and the rest becomes earnings.',
-      amount: u.poolEarnings,
+      detail: `${u.poolWaiting ? `About ${amount(u.poolWaiting)} of it is still in Loans, and collecting pulls it in first. ` : ''}Collecting fills the interest reserve, then the management reserve, and the rest becomes earnings.`,
+      amount: collectable,
       quick: { action: 'sweep', label: 'Collect' },
       section: 'earnings',
       need: null,
@@ -467,7 +487,7 @@ export function derive(v: View): Derived {
     const market = lemxMarket(u);
     t.push(
       u.swap.done
-        ? { id: 'finalize', severity: 'action', title: 'LEMX purchase finished', detail: 'Collect the LEMX bought and lock it in the pool, or hold it while it’s below the pool’s minimum.', quick: { action: 'finalizeCompound', label: 'Finish' }, section: 'surplus', need: null }
+        ? { id: 'finalize', severity: 'action', title: 'LEMX purchase finished', detail: 'Collect the LEMX bought into the project. Locking it in the pool is a separate step.', quick: { action: 'finalizeCompound', label: 'Finish' }, section: 'surplus', need: null }
         : market > 0n && market < v.ledger.compoundMinPrice
         ? {
             id: 'compounding',
@@ -490,9 +510,11 @@ export function derive(v: View): Derived {
     );
   } else if (s.lemxHeld > 0n)
     t.push(
-      u.lemxLockable
-        ? { id: 'held', severity: 'action', title: 'LEMX waiting to be locked', detail: "It was below the pool's minimum when the purchase finished. Lock it now.", quick: { action: 'depositHeldLemx', label: 'Lock LEMX' }, section: 'surplus', need: null }
-        : { id: 'held', severity: 'info', title: 'LEMX waiting to be locked', detail: "It's still below the pool's minimum deposit. It can be locked once a later purchase adds to it.", section: 'surplus', need: null },
+      u.lemxLockable === null
+        ? { id: 'held', severity: 'info', title: 'LEMX waiting to be locked', detail: "The pool can't be read right now, so the page can't tell whether it's enough to lock. Try again later.", section: 'surplus', need: null }
+        : u.lemxLockable
+        ? { id: 'held', severity: 'action', title: 'LEMX waiting to be locked', detail: 'It was collected from a LEMX purchase and isn’t in the pool yet. Lock it now.', quick: { action: 'depositHeldLemx', label: 'Lock LEMX' }, section: 'surplus', need: null }
+        : { id: 'held', severity: 'info', title: 'LEMX waiting to be locked', detail: "It's below the pool's minimum deposit. It can be locked once a later purchase adds to it.", section: 'surplus', need: null },
     );
 
   // The manager's decisions, once investors are current.
@@ -510,7 +532,7 @@ export function derive(v: View): Derived {
     if (s.devBalance > 0n && s.mgmtFeeDeferred === 0n && !s.paused)
       t.push({ id: 'dev', severity: 'action', title: 'Development funds available', detail: 'Withdraw them to the company wallet.', amount: s.devBalance, section: 'surplus', need: 'MANAGER_ROLE' });
     if (s.compoundPending > 0n && !compounding)
-      t.push({ id: 'compound', severity: 'action', title: 'Money set aside to buy LEMX', detail: 'Start the LEMX purchase.', amount: s.compoundPending, section: 'surplus', need: 'MANAGER_ROLE' });
+      t.push({ id: 'compound', severity: 'action', title: 'Money set aside to buy LEMX', detail: lemxMarket(u) > 0n ? 'Start the LEMX purchase.' : 'Start the LEMX purchase once the price feed has a LEMX price again.', amount: s.compoundPending, section: 'surplus', need: 'MANAGER_ROLE' });
   }
 
   // Warnings.

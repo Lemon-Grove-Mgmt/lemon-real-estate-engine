@@ -29,7 +29,7 @@ import { Surplus } from './Surplus';
 import { FLAG_HELP, H, HEALTH_HELP, PAGE_HELP } from './help';
 import { InfoTip } from './Tip';
 import { Addr, BackLink, Badge, Bar, Callout, Empty, Segmented, Skeleton, TipButton, TipLink, duration, relative, type Tone } from './ui';
-import { DerivedContext, HEALTH_LABEL, ViewContext, derive, healthOf, useV, useView, type Health, type Section } from './view';
+import { DerivedContext, HEALTH_LABEL, ViewContext, derive, healthOf, owedPrincipal, useV, useView, type Health, type Section } from './view';
 
 interface Props {
   listings: Listing[];
@@ -358,6 +358,8 @@ function ProjectLayout({
     );
 
   const v = state.v;
+  // Principal still owed on a project no listing shows: investors have lost sight of it.
+  const owed = listing.unlisted ? owedPrincipal(v) : 0n;
   const d = derived;
   const counts: Partial<Record<Section, number>> = {};
   for (const t of d.tasks) if (t.severity !== 'info') counts[t.section] = (counts[t.section] ?? 0) + 1;
@@ -428,8 +430,8 @@ function ProjectLayout({
           {listing.unlisted && (
             <>
               <Callout
-                tone="info"
-                title="Not on a listing yet"
+                tone={owed > 0n ? 'warn' : 'info'}
+                title={owed > 0n ? 'Investors are in, and no listing links to this project' : 'Not on a listing yet'}
                 action={
                   editor && (
                     <TipButton className="mg-btn mg-quiet mg-small" tip={linking ? 'Hides the steps.' : 'Shows how to link this project to a listing in the editor.'} onClick={() => setLinking(!linking)}>
@@ -438,7 +440,9 @@ function ProjectLayout({
                   )
                 }
               >
-                Investors can't find this project on the site until a listing links to it. You can set it up here first.
+                {owed > 0n
+                  ? `Investors are owed ${v.amount(owed)} here, but they can't see their investment or its payments on the site: their portfolio only shows projects a listing links to. If a listing was unlinked or removed, link it again.`
+                  : "Investors can't find this project on the site until a listing links to it. You can set it up here first."}
               </Callout>
               {linking && editor && <LinkToListing project={listing.project} name={listing.title} editor={editor} />}
             </>

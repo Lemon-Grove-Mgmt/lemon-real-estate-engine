@@ -86,7 +86,7 @@ const factoryQuery = (client: PublicClient | undefined, factories: readonly Addr
           .map((t) => ({ duration: t.duration, weight: t.interestMultiplier }))
           .sort((a, b) => (a.duration < b.duration ? 1 : a.duration > b.duration ? -1 : 0));
       const pool = poolFloor(min.result ?? null, poolFeeOf(feeTo.result, feeBps.result, denom.result), decimals);
-      return { ...f, token: { decimals, symbol }, lemxSymbol, tiers: { principal: enabled(usdtTiers), lemx: enabled(lemxTiers) }, pool };
+      return { ...f, poolAddress: f.pool, token: { decimals, symbol }, lemxSymbol, tiers: { principal: enabled(usdtTiers), lemx: enabled(lemxTiers) }, pool };
     },
   });
 
@@ -215,6 +215,9 @@ function check(f: Form, factory: Factory, account: Address | undefined, owners: 
     const v = f[key].trim() || account || '';
     if (f[key].trim() && !isAddress(f[key].trim())) errors[key] = "That isn't a wallet address.";
     else if (v && same(v, zeroAddress)) errors[key] = "The zero address can't receive anything.";
+    // The contract accepts any address, and a payout wallet can only be changed by itself:
+    // money sent to one of the fund's own contracts would stay there.
+    else if (v && [factory.address, factory.usdt, factory.lemx, factory.poolAddress].some((a) => same(a, v))) errors[key] = "That's one of the fund's own contracts, not a wallet.";
     return (isAddress(v) ? v : zeroAddress) as Address;
   };
 
@@ -379,15 +382,21 @@ function CreateForm({ factory, account, owners, chain, onCreated }: { factory: F
       )[1],
   });
 
+  // The address is known before the project exists, so it can be typed in as a payout wallet:
+  // the project would then pay itself, and that money could never leave.
+  const paysItself = Boolean(preflight.data && [c.params.companyWallet, c.params.mgmtFeeWallet].some((w) => same(w, preflight.data!)));
+  const unusual = c.ok ? unusualTerms(c.params, factory.cycle) : [];
+
   async function create() {
     setTried(true);
-    if (!c.ok || !preflight.data || busy) return;
+    if (!c.ok || !preflight.data || paysItself || busy) return;
     setBusy(true);
     try {
       const { params } = c;
       const rc = await send('Create project', { address: factory.address, abi: projectFactoryAbi, functionName: 'createProject', args: [c.owner, params, salt] }, { project: preflight.data, amount });
       const project = (rc && createdAddress(rc, factory.address)) || preflight.data;
-      rememberCreated(chain.id, project, params.name);
+      // The creator is the wallet that sends it, which is what the address was predicted with.
+      rememberCreated(chain.id, project, params.name, { factory: factory.address, creator: account!, owner: c.owner, salt });
       // Once the indexer has it, the project list comes from there.
       setTimeout(() => queryClient.invalidateQueries({ queryKey: ['fund-ix', 'projects'] }), INDEXER_LAG_MS);
       onCreated({ project, name: params.name, queued: !rc });
@@ -576,8 +585,10 @@ function CreateForm({ factory, account, owners, chain, onCreated }: { factory: F
           <Kv k="Cycle" v={cycle} />
           <Kv k="Term / renewal" v={`${dur(c.params.term)} / ${dur(c.params.renewalTerm)}`} />
           <Kv k={`Pool lock (principal / ${factory.lemxSymbol})`} v={`${dur(c.params.principalLockDuration)} / ${dur(c.params.compoundLockDuration)}`} />
-          <Kv k="Owner" v={<span className="mg-mono">{shortAddress(c.owner)}</span>} />
-          <Kv k="Company / fee wallet" v={<span className="mg-mono">{`${shortAddress(c.params.companyWallet)} / ${shortAddress(c.params.mgmtFeeWallet)}`}</span>} />
+          {/* In full: these can't be changed by anyone else later, so they're compared with the signed terms character by character. */}
+          <Kv k="Owner" v={<span className="mg-mono mg-break">{c.owner}</span>} />
+          <Kv k="Company wallet" v={<span className="mg-mono mg-break">{c.params.companyWallet}</span>} />
+          <Kv k="Fee wallet" v={<span className="mg-mono mg-break">{c.params.mgmtFeeWallet}</span>} />
         </Kvs>
         <div className="mg-stack mg-create-foot">
           {!c.ok ? (
@@ -588,16 +599,52 @@ function CreateForm({ factory, account, owners, chain, onCreated }: { factory: F
             <Callout tone="bad" title="The factory would refuse these terms">
               {explain(preflight.error, amount)}
             </Callout>
+          ) : paysItself ? (
+            <Callout tone="bad" title="A payout wallet is the project's own address">
+              The company wallet or the fee wallet is <span className="mg-mono">{preflight.data}</span>, the address this project will have. Money paid there could never leave. Enter a wallet instead.
+            </Callout>
           ) : (
             <Callout tone="ok" title="Ready to create">
               The project's address will be <span className="mg-mono">{preflight.data}</span>.
             </Callout>
           )}
-          <CreateButton busy={busy} off={c.ok && !preflight.data} onClick={create} />
+          {unusual.length > 0 && (
+            <Callout tone="warn" title="Unusual terms: check them against the signed terms">
+              <ul className="mg-list">
+                {unusual.map((u) => (
+                  <li key={u}>{u}</li>
+                ))}
+              </ul>
+              They are allowed, and they can't be changed after the project is created.
+            </Callout>
+          )}
+          <CreateButton busy={busy} off={c.ok && (!preflight.data || paysItself)} onClick={create} />
         </div>
       </Card>
     </div>
   );
+}
+
+const HIGH_INTEREST = PCT / 10n; // 10% per cycle
+const HIGH_MGMT_FEE = PCT / 20n; // 5% per cycle
+const HIGH_RENEWAL_FEE = PCT / 10n; // 10%, once
+const LONG_TERM = 30n * UNIT_SECONDS.years;
+
+/**
+ * Terms the factory accepts that are far from anything usual, where a slip is
+ * more likely than an intention (20 typed for 2%). Not refused: the review
+ * names them so they're read twice.
+ */
+function unusualTerms(p: { usInterestRate: bigint; globalInterestRate: bigint; mgmtRate: bigint; renewalFeeRate: bigint; term: bigint; renewalTerm: bigint }, cycle: bigint) {
+  const out: string[] = [];
+  const each = `every ${formatDuration(cycle)}`;
+  const interest = p.usInterestRate > p.globalInterestRate ? p.usInterestRate : p.globalInterestRate;
+  if (interest > HIGH_INTEREST) out.push(`Interest of ${formatRate(interest)} per cycle: investors are paid that much of their principal ${each}.`);
+  if (p.mgmtRate > HIGH_MGMT_FEE) out.push(`A management fee of ${formatRate(p.mgmtRate)} per cycle: that much of the principal goes to the fee wallet ${each}.`);
+  if (p.renewalFeeRate > HIGH_RENEWAL_FEE) out.push(`A renewal fee of ${formatRate(p.renewalFeeRate)} of the principal.`);
+  if (p.term > LONG_TERM) out.push(`An investor term of ${formatDuration(p.term)}.`);
+  if (p.renewalTerm > LONG_TERM) out.push(`A renewal term of ${formatDuration(p.renewalTerm)}.`);
+  return out;
 }
 
 /** A term's hint, with what it comes to in cycles. */

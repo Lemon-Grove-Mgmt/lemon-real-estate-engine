@@ -95,7 +95,7 @@ export const H = {
 
   // Earnings
   poolAccount: 'The project’s principal is an account in the Loans liquidity pool, which earns from lending. Collecting moves those earnings into the project.',
-  toCollect: 'Earnings the pool has made for the project that haven’t been collected yet.',
+  toCollect: 'Earnings the pool has made for the project that haven’t been collected yet. Borrowers’ interest waits in Loans until the pool shares it out; collecting does that first, so the project’s share of it is counted here too.',
   collected: 'Everything collected from the pool so far.',
   locked: 'Principal in the pool that is still within its lock.',
   unlocked: 'Principal whose pool lock has ended. Request it on the Repayment page.',
@@ -117,6 +117,7 @@ export const H = {
   repaymentLine: 'Principal is repaid strictly in deposit order, first in, first out, from the repayment fund. A deposit can be repaid before it matures whenever the fund covers it.',
   fundNeeded: 'How much the repayment fund needs to repay every deposit up to and including this one.',
   addRepayment: 'Property income or sale proceeds for repaying investors’ principal. It goes straight to the repayment fund. Sent by an Operations wallet, it’s recorded as from Operations.',
+  unlockDates: 'When the pool releases each of the project’s deposits that are still locked. The pool rounds the end of every lock up to its weekly unlock time, so a deposit can unlock up to a week after its lock ends. Amounts are their value when they went in.',
   poolPrincipal: 'When the pool lock ends, principal is withdrawn back into earnings in two steps: request it, then claim it once the pool has funded the withdrawal (it may be lent out).',
 
   // Activity
@@ -144,13 +145,13 @@ export const ROLE_HELP = {
 export const DO = {
   // Quick actions (Needs attention) and their full forms
   payInvestors: 'Pays every cycle that’s due, oldest deposit first, in as many transactions as it takes. Stops if a payment has to wait for money. Any wallet can run it.',
-  sweep: 'Collects the pool’s earnings into the project: the interest reserve first, then the management reserve, then earnings. Sends a small BNB fee to the pool.',
-  deployPrincipal: 'Lends the principal waiting to be placed into the pool, where it earns. Sends a small BNB fee to the pool; any extra comes back.',
+  sweep: 'Collects the pool’s earnings into the project: the interest reserve first, then the management reserve, then earnings.',
+  deployPrincipal: 'Lends the principal waiting to be placed into the pool, where it earns.',
   payoffNext: 'Repays the next deposit in line from the repayment fund, paying its due interest first.',
-  finalizeCompound: 'Collects the LEMX bought and locks it in the pool, or holds it while it’s below the pool’s minimum. Sends a small BNB fee to the pool.',
-  depositHeldLemx: 'Locks LEMX left over from a finished purchase in the pool, once it reaches the pool’s minimum.',
+  finalizeCompound: 'Collects the LEMX bought into the project and returns any money that wasn’t spent. Locking the LEMX in the pool is a separate step.',
+  depositHeldLemx: 'Locks the LEMX collected from a purchase in the pool, once there’s at least the pool’s minimum.',
   requestMaturedPrincipal: 'Asks the pool to return principal whose lock has ended. Claim it once the pool funds the withdrawal.',
-  claimLpWithdrawal: 'Collects a funded pool withdrawal into earnings. Sends a small BNB fee to the pool.',
+  claimLpWithdrawal: 'Collects a funded pool withdrawal into earnings.',
   acceptOwnership: 'Makes your wallet the project owner. The previous owner loses all their roles.',
   acceptCompanyWallet: 'Hands the company wallet role to the proposed wallet. Only the current company wallet can accept.',
   acceptMgmtFeeWallet: 'Hands the management fee wallet role to the proposed wallet. Only the current fee wallet can accept.',
@@ -171,7 +172,7 @@ export const DO = {
   withdrawDev: 'Sends this amount of development funds to the company wallet.',
   startLemx: 'Starts buying LEMX with all the money set aside for it, in slices over time.',
   lowerFloor: 'Lowers the floor price so more slices can fill. It can only go down.',
-  cancelLemx: 'Stops the purchase. What hasn’t been swapped goes back to the money set aside for LEMX; LEMX already bought is locked in the pool, or held while it’s below the pool’s minimum.',
+  cancelLemx: 'Stops the purchase. What hasn’t been swapped goes back to the money set aside for LEMX; LEMX already bought is collected into the project, to be locked in the pool as a separate step.',
   repay: 'Repays the next deposit in line from the repayment fund, paying its due interest first. Any wallet can run it.',
   addRepayment: 'Adds the amount to the repayment fund. Your wallet is asked to allow it first.',
   requestPrincipal: 'Asks the pool to return the principal whose lock has ended.',
@@ -186,6 +187,8 @@ export const DO = {
   pause: 'Pauses new deposits and development withdrawals.',
   resume: 'Ends the pause.',
   loadOlder: 'Shows earlier events.',
+  allUnlocks: 'Lists every deposit the project still has locked in the pool.',
+  fewerUnlocks: 'Lists only the next few to unlock.',
   copy: 'Copies the full address.',
   connect: 'Connect a wallet to act.',
 } as const;

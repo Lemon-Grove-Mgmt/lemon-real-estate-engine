@@ -5,12 +5,13 @@ import { useSyncExternalStore } from 'react';
 import { parseEventLogs, type PublicClient, type TransactionReceipt } from 'viem';
 import { projectAbi } from '../abi';
 import { NONE, formatAmount } from '../format';
+import { payCountThatFits } from '../gas';
 import { same } from '../queries';
 import { plural } from '../ui';
 import type { JobCtx } from './ui';
 import type { QuickAction, View } from './view';
 
-/** Deposits per payDue call: keeps each transaction well under the block gas limit. */
+/** The most deposits per payDue call. A run that is far behind takes fewer, so it fits in one transaction (gas.ts). */
 export const PAY_BATCH = 50n;
 
 /** The project's events in a receipt, decoded, in log order. */
@@ -30,13 +31,14 @@ export function count(rc: TransactionReceipt, v: View, name: string): { n: numbe
 }
 
 /**
- * Where the LEMX went when a purchase finished or was cancelled: locked in
- * the pool, or held because it's below the pool's minimum. Empty if none was bought.
+ * Where the LEMX went when a purchase finished or was cancelled: held in the
+ * project for the separate lock step (always, since contract version 6), or
+ * locked in the pool by an older project. Empty if none was bought.
  */
 export function lemxOutcome(rc: TransactionReceipt, v: View): string {
   if (events(rc, v, 'LemxDeposited').length) return 'The LEMX bought is locked in the pool.';
   const bought = events(rc, v, 'CompoundFinalized').reduce((t, a) => t + (a.lemxReceived as bigint), 0n);
-  return bought > 0n ? "The LEMX bought is below the pool's minimum, so it's held until there's enough to lock." : '';
+  return bought > 0n ? 'The LEMX bought is held in the project until it’s locked in the pool.' : '';
 }
 
 /** What a payment run did, added up over its transactions. */
@@ -77,7 +79,11 @@ function paySummary(t: PayTally, v: View, current: boolean) {
   const paid = [...t.interest].sort(([a], [b]) => (a < b ? -1 : 1));
   if (paid.length) {
     const total = paid.reduce((s, [, x]) => s + x.amount, 0n);
-    const each = paid.map(([id, x], i) => `${i ? '#' : 'deposit #'}${id} (${plural(x.cycles, 'cycle')})`).join(', ');
+    // A big run pays hundreds of deposits: past a handful, count them instead of naming each.
+    const each =
+      paid.length > 6
+        ? `${plural(paid.length, 'deposit')}, ${plural(paid.reduce((n, [, x]) => n + x.cycles, 0), 'cycle')} in all`
+        : paid.map(([id, x], i) => `${i ? '#' : 'deposit #'}${id} (${plural(x.cycles, 'cycle')})`).join(', ');
     parts.push(`Paid ${v.amount(total)} of interest: ${each}.`);
   } else parts.push('No interest paid.');
   const fees = [
@@ -122,7 +128,8 @@ export async function payInvestors(ctx: JobCtx, v: View, client: PublicClient) {
       return finish(run === 1 ? 'Payments were already current.' : paySummary(t, v, true), block.timestamp);
     }
     const from = blocked !== NONE && blocked < cursor ? blocked : cursor;
-    const rc = await ctx.send(run === 1 ? 'Pay investors' : `Pay investors (run ${run})`, { functionName: 'payDue', args: [from, PAY_BATCH] });
+    const batch = await payCountThatFits(client, p, from, PAY_BATCH);
+    const rc = await ctx.send(run === 1 ? 'Pay investors' : `Pay investors (run ${run})`, { functionName: 'payDue', args: [from, batch] });
     tallyReceipt(t, rc, v);
     if (t.waiting) return finish(paySummary(t, v, false), block.timestamp);
   }
@@ -131,6 +138,18 @@ export async function payInvestors(ctx: JobCtx, v: View, client: PublicClient) {
 
 /** The BNB fee a payable call sends: the pool's fee on deposits or on withdrawals. */
 export const feeFor = (v: View, kind: 'deposit' | 'withdraw') => (v.u.fees ? v.u.fees[kind] : null);
+
+/**
+ * The BNB fee Finish and Cancel of a LEMX purchase send. Since contract
+ * version 6 they only collect the LEMX into the project and never call the
+ * pool, so they need none and don't wait for the fee to be priced. An older
+ * project locks the LEMX in the same call and needs the pool's deposit fee.
+ * Null while the version can't be read: guessing could send a fee for nothing.
+ */
+export const closeLemxFee = (v: View) => (v.u.version === null ? null : v.u.version >= 6n ? 0n : feeFor(v, 'deposit'));
+
+/** Why Finish and Cancel are off when closeLemxFee has no answer. */
+export const closeLemxOff = (v: View) => (v.u.version === null ? "The project's contract version can't be read right now. Try again later." : "The pool's BNB fee can't be priced right now. Try again later.");
 
 /** The line under a fee-paying button: what it sends, so the wallet's amount is no surprise. None without a fee. */
 export function feeNote(v: View, fee: bigint | null) {
@@ -158,7 +177,7 @@ export async function quick(ctx: JobCtx, v: View, client: PublicClient, action: 
       return ctx.done(`Repaid ${v.amount(count(rc, v, 'BalloonPaid').total)}.`);
     }
     case 'finalizeCompound': {
-      const rc = await ctx.send('Finish buying LEMX', { functionName: 'finalizeCompound', value: fee('deposit') });
+      const rc = await ctx.send('Finish buying LEMX', { functionName: 'finalizeCompound', value: closeLemxFee(v) || undefined });
       return ctx.done(`Purchase finished. ${lemxOutcome(rc, v)}`.trim());
     }
     case 'depositHeldLemx':
@@ -182,6 +201,9 @@ export async function quick(ctx: JobCtx, v: View, client: PublicClient, action: 
       return ctx.done('Management fee wallet changed.');
   }
 }
+
+/** Quick actions that always call the pool, so they wait while it's paused. */
+export const POOL_ONLY: ReadonlySet<QuickAction> = new Set(['sweep', 'deployPrincipal', 'requestMaturedPrincipal', 'claimLpWithdrawal', 'depositHeldLemx']);
 
 /** Which BNB fee a quick action needs, so its button can wait for a price. */
 export const QUICK_FEE: Partial<Record<QuickAction, 'deposit' | 'withdraw'>> = {

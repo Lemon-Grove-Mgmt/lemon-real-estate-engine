@@ -123,24 +123,44 @@ things are set up once for the whole org, not per client:
    ```json
    "fund": {
      "chainId": 97,
-     "factories": ["0x8f2548d8d41394BA2c8Cc1bc364CD24EC2eA7FC1"],
-     "lens": "0x2aa6717bfA3122dCeFdb91931cE48E946Ae816a2",
+     "factories": ["0x4F0810b75e9703FB44528144A52113bF1f829fCb"],
+     "lens": "0x1a6a4698994443De3366216607B5aB8e92E7ec24",
      "walletConnectProjectId": "…",
      "indexerUrl": "https://…"
    }
    ```
 
    `chainId` is 97 (BSC testnet) or 56 (BSC). `factories` and `lens` come
-   from real-estate-fund's `contracts/deployments/`. `walletConnectProjectId` is
-   loans-dapp's Reown project ID; add the site's domains to that project's
-   allowlist in the Reown dashboard. Without it, only browser wallets can
-   connect. `indexerUrl` is real-estate-fund's indexer Worker, for the lists
-   and history on `/manage/`; add the site's domains to the indexer's
-   `DASHBOARD_ORIGIN`. Both stay where they are: a site in the Lemon Grove
-   account uses them across accounts by its domain alone. Without it, `/manage/` works but says those lists are
-   unavailable, and it only finds projects a listing links to or that were
-   created in that browser. A mistake in this block fails the build with a
-   message naming the field.
+   from real-estate-fund's `contracts/deployments/`: `bsc-latest.json` for
+   mainnet, `bscTestnet*-latest.json` for testnet. For mainnet that's
+   VERSION 6, on the factory redeployed 2026-11-30 for the new Loans pool:
+
+   | Mainnet (`chainId` 56) | Value |
+   |---|---|
+   | `factories` | `["0x77E9dCdc28691a016f5B4e1ef7A2C4e6f5CD9a68"]` |
+   | `lens` | `0x1Ebe90dF6d4F620A8A4f4d223C880d392ca5D34f` |
+   | `indexerUrl` | `https://real-estate-indexer-mainnet.clients-lemon.workers.dev` |
+
+   The earlier mainnet factories (`0x7bB9…CF79`, VERSION 6, and
+   `0xA3cC…d00c`, VERSION 5) are tied to the Loans contracts retired on
+   2026-11-29, which no longer answer: don't use them. The example above is the testnet sandbox that the stage
+   site and the testnet indexer use.
+
+   `walletConnectProjectId` is loans-dapp's Reown project ID. It has no
+   domain allowlist, so there's nothing to set up per site. Without it, only
+   browser wallets can connect.
+
+   `indexerUrl` is real-estate-fund's indexer Worker for the same chain and
+   factory: `real-estate-indexer-mainnet` for mainnet, `real-estate-indexer`
+   for testnet. It feeds the lists and history on `/manage/`. Add the site's
+   domains, including its `*.pages.dev` address, to that indexer's
+   `DASHBOARD_ORIGIN` (real-estate-fund `docs/MAINNET_HANDOFF.md`). Both
+   indexers stay where they are: a site in the Lemon Grove account uses them
+   across accounts by its domain alone. Without `indexerUrl`, `/manage/`
+   works but says those lists are unavailable, and it only finds projects a
+   listing links to or that were created in that browser.
+
+   A mistake in this block fails the build with a message naming the field.
 
    **Trusted owners** are the wallets allowed to own this client's projects:
    a project shows on the site only if its owner is one of them. The client
@@ -246,7 +266,7 @@ Only a site in **another** Cloudflare account needs a deploy hook:
 - [ ] `https://<site>/admin/` → **Sign in with GitHub** works for you and the client
 - [ ] Save a small edit, and it's live within about two minutes
 - [ ] With a `fund` block: the site's domains are in the indexer's
-      `DASHBOARD_ORIGIN` and the Reown project's allowlist, and a wallet
+      `DASHBOARD_ORIGIN` (when it has an `indexerUrl`), and a wallet
       connects on a linked listing
 - [ ] Send the client their `/admin/` link and point them to `EDITING.md`
 

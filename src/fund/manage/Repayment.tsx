@@ -1,13 +1,15 @@
 // Repayment: the line of deposits waiting to be repaid (first in, first out),
 // adding repayment money, and pool principal coming back once its lock ends.
 import { useState } from 'react';
+import { POOL_PAUSED } from '../errors';
 import { CLASS_NAMES, formatTime, shortAddress } from '../format';
 import { feeFor, feeNote } from './actions';
 import { DO, H } from './help';
 import { useIxLpWithdrawals } from './ix';
 import { InfoTip } from './Tip';
-import { ActionButton, AmountInput, Badge, Bar, Callout, Card, Dated, Empty, Field, Line, Stat, TipLink, When, checkAmount, relative } from './ui';
-import { useV } from './view';
+import { ActionButton, AmountInput, Badge, Bar, Callout, Card, Dated, Empty, Field, Line, Stat, TipButton, TipLink, When, checkAmount, relative } from './ui';
+import { same } from '../queries';
+import { owedPrincipal, useV, type View } from './view';
 
 export function Repayment() {
   return (
@@ -121,6 +123,7 @@ function AddRepayment() {
   const [amount, setAmount] = useState('');
   const [a, err] = checkAmount(v, amount);
   const operations = v.can('OPERATIONS_ROLE');
+  const extra = a ? overFund(v, a) : 0n;
   return (
     <Card title="Add repayment money" help={H.addRepayment} subtitle={`Property income or sale proceeds go straight to the repayment fund${operations ? ', recorded as from Operations' : ''}.`}>
       <Field label="Amount" error={err}>
@@ -131,6 +134,7 @@ function AddRepayment() {
         tip={DO.addRepayment}
         disabled={!a || v.s.fullyRepaid}
         reason={v.s.fullyRepaid ? 'Every deposit has been repaid.' : 'Enter an amount.'}
+        confirm={extra > 0n ? { label: 'Add it anyway', body: <OverFund extra={extra} /> } : undefined}
         run={async (ctx) => {
           await ctx.send(`Add ${v.amount(a!)} to the repayment fund`, { functionName: 'depositPayoff', args: [a!] }, { pulls: a! });
           ctx.done(`Added ${v.amount(a!)} to the repayment fund.`);
@@ -151,17 +155,20 @@ function PoolPrincipal() {
   // The indexer keeps every request: when each was made, and the ones already claimed.
   const history = useIxLpWithdrawals(v.listing.project);
   const claimed = history.data?.filter((w) => w.claimed_time !== null).length ?? 0;
+  // What has unlocked is the Unlocked figure, until it's requested; the list shows what's still locked.
+  const locked = u.poolEntries?.filter((e) => e.unlock > v.now) ?? [];
   return (
     <Card title="Pool principal coming back" help={H.poolPrincipal} subtitle="When the pool lock ends, principal is withdrawn back into earnings. The pool may queue it while the money is lent out.">
       <div className="mg-row-wrap">
         <Stat label="Locked" help={H.locked} value={v.amount(u.lockedPrincipal, 0)} />
         <Stat label="Unlocked" help={H.unlocked} value={v.amount(u.unlockedPrincipal, 0)} tone={u.unlockedPrincipal > 0n ? 'ok' : undefined} />
       </div>
+      {locked.length > 0 && <UnlockDates entries={locked} />}
       <ActionButton
         title="Ask the pool for unlocked principal"
         tip={DO.requestPrincipal}
-        disabled={u.unlockedPrincipal === 0n}
-        reason="Nothing has unlocked yet."
+        disabled={u.unlockedPrincipal === 0n || u.poolPaused}
+        reason={u.unlockedPrincipal === 0n ? 'Nothing has unlocked yet.' : POOL_PAUSED}
         run={async (ctx) => {
           await ctx.send('Ask the pool for unlocked principal', { functionName: 'requestMaturedPrincipal' });
           ctx.done('Withdrawal requested. Claim it once the pool funds it.');
@@ -194,8 +201,8 @@ function PoolPrincipal() {
                   title={`Claim pool withdrawal #${r.id}`}
                   tip={DO.claim}
                   note={r.ready ? feeNote(v, fee) : undefined}
-                  disabled={!r.ready || fee === null}
-                  reason={!r.ready ? 'Not funded yet.' : "The pool's BNB fee can't be priced right now."}
+                  disabled={!r.ready || fee === null || u.poolPaused}
+                  reason={!r.ready ? 'Not funded yet.' : u.poolPaused ? POOL_PAUSED : "The pool's BNB fee can't be priced right now."}
                   run={async (ctx) => {
                     await ctx.send(`Claim pool withdrawal #${r.id}`, { functionName: 'claimLpWithdrawal', args: [r.id], value: fee || undefined });
                     ctx.done('Claimed into earnings.');
@@ -212,5 +219,58 @@ function PoolPrincipal() {
       )}
       {claimed > 0 && <p className="mg-muted mg-small-text">{claimed} claimed earlier.</p>}
     </Card>
+  );
+}
+
+/** How much of `adding` would put the repayment fund above everything investors are still owed. */
+export function overFund(v: View, adding: bigint) {
+  const over = v.s.payoffPool + adding - owedPrincipal(v);
+  return over > 0n ? (over < adding ? over : adding) : 0n;
+}
+
+/** The warning before the repayment fund takes more than is owed: the contract accepts it and can't give it back. */
+export function OverFund({ extra }: { extra: bigint }) {
+  const v = useV();
+  const owed = owedPrincipal(v);
+  return (
+    <p>
+      {owed > 0n ? `Investors are still owed ${v.amount(owed)} of principal` : 'No investor is owed principal right now'} and the repayment fund already holds {v.amount(v.s.payoffPool)}. {v.amount(extra)} of this is more
+      than the fund needs. It can't be moved back out: it stays in the fund for later deposits, and returns to earnings only once the raise has ended and every deposit is repaid.
+    </p>
+  );
+}
+
+/** How many locked pool deposits show before "Show all". */
+const UNLOCKS_SHOWN = 5;
+
+/** The project's deposits still locked in the pool and when each unlocks, by the pool's own dates. */
+function UnlockDates({ entries }: { entries: NonNullable<View['u']['poolEntries']> }) {
+  const v = useV();
+  const [all, setAll] = useState(false);
+  const shown = all ? entries : entries.slice(0, UNLOCKS_SHOWN);
+  return (
+    <div className="mg-subpanel">
+      <h3>
+        Unlock dates <InfoTip about="unlock dates">{H.unlockDates}</InfoTip>
+      </h3>
+      <ul className="mg-rows">
+        {shown.map((e) => (
+          <li key={`${e.token}:${e.unlock}`}>
+            <span className="mg-grow">
+              <span className="mg-num">{v.amount(e.value, 0)}</span>
+              {!same(e.token, v.token.address) && <span className="mg-muted"> in LEMX, valued when locked</span>}
+            </span>
+            <span>
+              Unlocks <Dated t={e.unlock} />
+            </span>
+          </li>
+        ))}
+      </ul>
+      {entries.length > UNLOCKS_SHOWN && (
+        <TipButton className="mg-btn mg-quiet mg-small mg-start" tip={all ? DO.fewerUnlocks : DO.allUnlocks} onClick={() => setAll(!all)}>
+          {all ? 'Show fewer' : `Show all ${entries.length}`}
+        </TipButton>
+      )}
+    </div>
   );
 }
