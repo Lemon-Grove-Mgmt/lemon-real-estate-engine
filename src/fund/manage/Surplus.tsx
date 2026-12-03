@@ -6,7 +6,7 @@ import { erc20Abi, formatUnits, parseUnits } from 'viem';
 import { usePublicClient } from 'wagmi';
 import { projectAbi } from '../abi';
 import { POOL_PAUSED } from '../errors';
-import { parseAmount, plainAmount } from '../format';
+import { parseAmount, fieldAmount } from '../format';
 import { closeLemxFee, closeLemxOff, feeFor, feeNote, lemxOutcome } from './actions';
 import { DO, H } from './help';
 import { ActionButton, Addr, AmountInput, Badge, Bar, Callout, Card, ConfirmButton, Field, Kv, Kvs, Line, Stat, TipButton, checkAmount, duration, lowerFirst, relative } from './ui';
@@ -58,7 +58,7 @@ function Split() {
   const ok = !invalid && total > 0n && !over && d.current && !d.waiting;
   const fill = (which: 0 | 1 | 2) => {
     const used = vals.reduce<bigint>((t, x, i) => (i === which ? t : t + (x ?? 0n)), 0n);
-    const rest = net > used ? plainAmount(net - used, v.token.decimals) : '0';
+    const rest = net > used ? fieldAmount(net - used, v.token.decimals) : '0';
     [setRepay, setDev, setComp][which](rest);
   };
   const extra = overFund(v, vals[0] ?? 0n);

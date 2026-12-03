@@ -12,7 +12,7 @@ import { isAddress, type Address, type TransactionReceipt } from 'viem';
 import { useAccount } from 'wagmi';
 import { projectAbi } from '../abi';
 import { POOL_PAUSED_FAILED, explain } from '../errors';
-import { formatTime, plainAmount, parseAmount, shortAddress } from '../format';
+import { formatTime, fieldAmount, parseAmount, shortAddress, typedAmount } from '../format';
 import { same } from '../queries';
 import { newToast, useSend, useTxNote, type Call } from '../tx';
 import { DO } from './help';
@@ -193,10 +193,10 @@ export function AmountInput({ id, describedBy, value, onChange, max, disabled }:
   const v = useV();
   return (
     <div className="mg-amount">
-      <input id={id} aria-describedby={describedBy} inputMode="decimal" autoComplete="off" placeholder="0" value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} />
+      <input id={id} aria-describedby={describedBy} inputMode="decimal" autoComplete="off" placeholder="0" value={value} disabled={disabled} onChange={(e) => onChange(typedAmount(e.target))} />
       <span>{v.token.symbol}</span>
       {max !== undefined && max > 0n && (
-        <TipButton className="mg-max" tip={`Fills in the most available: ${v.amount(max)}.`} disabled={disabled} onClick={() => onChange(plainAmount(max, v.token.decimals))}>
+        <TipButton className="mg-max" tip={`Fills in the most available: ${v.amount(max)}.`} disabled={disabled} onClick={() => onChange(fieldAmount(max, v.token.decimals))}>
           Max
         </TipButton>
       )}

@@ -6,7 +6,7 @@ import { usePublicClient } from 'wagmi';
 import { erc20Abi, parseEventLogs, type Address, type Chain } from 'viem';
 import { projectAbi } from './abi';
 import type { Disclosures } from './disclosures';
-import { CLASS_NAMES, formatAmount, formatDuration, formatTime, parseAmount, plainAmount, ratePercent, shortAddress } from './format';
+import { CLASS_NAMES, formatAmount, formatDuration, formatTime, parseAmount, fieldAmount, ratePercent, shortAddress, typedAmount } from './format';
 import { useRefreshProject, type ProjectData, type useWallet } from './queries';
 import { Rich, RichLine } from './Rich';
 import { newToast, useSend, useTxNote } from './tx';
@@ -158,12 +158,12 @@ export function InvestForm({ project, title, account, chain, token, cycleDuratio
             autoComplete="off"
             placeholder="0"
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => setText(typedAmount(e.target))}
             aria-describedby={`${id}-hint`}
             aria-invalid={Boolean(problem && fill > 0n)}
           />
           <span>{token.symbol}</span>
-          <button type="button" onClick={() => setText(plainAmount(wallet.balance < remaining ? wallet.balance : remaining, token.decimals))}>
+          <button type="button" onClick={() => setText(fieldAmount(wallet.balance < remaining ? wallet.balance : remaining, token.decimals))}>
             Max
           </button>
         </div>
