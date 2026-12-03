@@ -11,6 +11,7 @@ import { NONE, PCT, formatAmount } from '../format';
 import { cyclesOwed } from '../positions';
 import {
   depositsQuery,
+  isTrustedOwner,
   poolTakes,
   projectQuery,
   rolesQuery,
@@ -116,6 +117,8 @@ export interface View {
   head: Deposit | null;
   perCycle: (d: Deposit) => bigint;
   can: (need: Need | null) => boolean;
+  /** Whether this site lists projects a wallet owns (its trusted owners). */
+  trustsOwner: (wallet: string) => boolean;
 }
 
 export type ViewState = { status: 'loading' } | { status: 'untrusted'; reason: string } | { status: 'error'; error: unknown } | { status: 'ready'; v: View };
@@ -161,6 +164,7 @@ export function useView(listing: Listing, trust: Trust, chain: Chain): ViewState
       listing,
       chain,
       account,
+      trustsOwner: (wallet) => isTrustedOwner(trust, wallet),
       token,
       cycle: cycleDuration,
       s,
