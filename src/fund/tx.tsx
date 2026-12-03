@@ -8,7 +8,7 @@
 // approve it in Safe{Wallet} first, so the toast says so instead of waiting.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { WaitForTransactionReceiptTimeoutError, erc20Abi, type Abi, type Address, type Chain, type Hash, type TransactionReceipt } from 'viem';
+import { TransactionReceiptNotFoundError, WaitForTransactionReceiptTimeoutError, erc20Abi, type Abi, type Address, type Chain, type Hash, type TransactionReceipt } from 'viem';
 import { useAccount, useConfig, usePublicClient } from 'wagmi';
 import { switchChain, writeContract } from 'wagmi/actions';
 import { explain, isAllowanceRefusal } from './errors';
@@ -72,6 +72,12 @@ const INDEXER_LAG_MS = 6_000;
  */
 const CONFIRM_WAIT_MS = 10 * 60_000;
 /**
+ * A transaction the network still hasn't mined this long after it was sent
+ * was dropped, for all practical purposes: a reload stops following it, so
+ * its toast doesn't come back on every page for good.
+ */
+const GIVE_UP_MS = 24 * 60 * 60_000;
+/**
  * An account that has delegated to a smart-account contract (EIP-7702, as
  * MetaMask's smart accounts do) has this code: 0xef0100 and the contract's
  * address. It still signs and sends like any other account, unlike a Safe.
@@ -100,6 +106,13 @@ class Unconfirmed extends Error {
   }
 }
 
+/** Sent over GIVE_UP_MS ago and never mined: no longer followed. */
+class Dropped extends Error {
+  constructor() {
+    super("The network hasn't confirmed it in a day, so it was most likely dropped and this page has stopped following it. Check it with the link before sending it again.");
+  }
+}
+
 /** A sent transaction that reverted on chain, with its block so it can be replayed to say why. */
 class Reverted extends Error {
   constructor(
@@ -115,6 +128,8 @@ interface Pending {
   label: string;
   project: Address;
   chainId: number;
+  /** When it was sent (ms). Records from before this was kept have none, and count from the first reload that finds them. */
+  sent?: number;
 }
 
 // Browser storage can be unavailable (private windows, blocked site data).
@@ -204,8 +219,23 @@ export function TxProvider({ chain, children }: { chain: Chain; children: ReactN
     const p = readPending();
     if (p && p.chainId === chain.id) {
       const id = newToast();
-      finish(id, p.label, p.hash, p.project).catch((e) =>
-        show(id, p.label, e instanceof Unconfirmed ? 'unconfirmed' : 'failed', { detail: explain(e), ...(e instanceof Replaced ? { replaces: p.hash } : { hash: p.hash }) }),
+      const follow = async () => {
+        if (!p.sent) writePending({ ...p, sent: Date.now() });
+        else if (Date.now() - p.sent > GIVE_UP_MS) {
+          // Mined after all? Then it is reported like any other. Only a clear "no receipt" ends it: a node that can't answer doesn't.
+          const mined = await client.getTransactionReceipt({ hash: p.hash }).then(
+            () => true,
+            (e) => (e instanceof TransactionReceiptNotFoundError ? false : null),
+          );
+          if (mined === false) {
+            writePending(null);
+            throw new Dropped();
+          }
+        }
+        return finish(id, p.label, p.hash, p.project);
+      };
+      follow().catch((e) =>
+        show(id, p.label, e instanceof Unconfirmed || e instanceof Dropped ? 'unconfirmed' : 'failed', { detail: explain(e), ...(e instanceof Replaced ? { replaces: p.hash } : { hash: p.hash }) }),
       );
     }
   }, [client, chain.id, finish, show]);
@@ -238,7 +268,7 @@ export function TxProvider({ chain, children }: { chain: Chain; children: ReactN
           return null;
         }
         hash = sent;
-        writePending({ hash, label, project, chainId: chain.id });
+        writePending({ hash, label, project, chainId: chain.id, sent: Date.now() });
         return await finish(id, label, hash, project);
       } catch (e) {
         let detail = explain(e, amount, noReason);

@@ -8,7 +8,7 @@
 // from the chain: the indexer's answer and this browser's storage only say
 // where to look (creatorQuery). Every project still passes the link check
 // before anything about it shows.
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo, useRef, useSyncExternalStore } from 'react';
 import { queryOptions, useQueries } from '@tanstack/react-query';
 import { getAddress, isAddress, isHex, parseEventLogs, type Address, type Hex, type PublicClient } from 'viem';
 import { usePublicClient } from 'wagmi';
@@ -134,6 +134,8 @@ const creatorQuery = (client: PublicClient | undefined, trust: Trust, indexer: s
  * `live: false` reads it once instead of polling (the header, on every page).
  * `checkCreators: false` takes the indexer's and the browser's word for who
  * created a project: enough for the header, which only decides on a link.
+ * `unchecked` counts the projects left out because that check couldn't be
+ * made; `recheck` tries them again.
  */
 export function useSiteProjects(listings: Listing[], trust: Trust, chainId: number, enabled = true, live = true, checkCreators = true) {
   const client = usePublicClient();
@@ -163,5 +165,14 @@ export function useSiteProjects(listings: Listing[], trust: Trust, chainId: numb
     [listings, candidates, checked, checkCreators, trust.trustedOwners],
   );
   const checking = checkCreators && creators.some((q) => q.isPending && !q.error);
-  return { projects, ixPending: enabled && ((ix.isPending && !ix.error) || checking), ixError: ix.error };
+  // A lookup that failed (the node didn't return the receipt, or refused the request) leaves its project out: say so.
+  // A lookup being tried again has no error for the moment: it stays counted until it answers.
+  const failures = useRef(new Set<string>());
+  creators.forEach((q, i) => {
+    if (q.isError) failures.current.add(candidates[i].project);
+    else if (q.isSuccess) failures.current.delete(candidates[i].project);
+  });
+  const failed = checkCreators ? creators.filter((_, i) => failures.current.has(candidates[i].project)) : [];
+  const recheck = () => failed.forEach((q) => q.isError && void q.refetch());
+  return { projects, ixPending: enabled && ((ix.isPending && !ix.error) || checking), ixError: ix.error, unchecked: failed.length, rechecking: failed.some((q) => q.isFetching), recheck };
 }
