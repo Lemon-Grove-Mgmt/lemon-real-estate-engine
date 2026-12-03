@@ -1,12 +1,16 @@
-// /portfolio/: the connected wallet's positions in this site's listings only,
-// never another client's projects.
+// /portfolio/: the connected wallet's positions in this site's projects only,
+// never another client's: those its listings link to, and those its trusted
+// owners created and own that no listing links to (a listing unlinked or
+// deleted after people invested), so an investment never just disappears.
 import { useQueries } from '@tanstack/react-query';
 import type { Chain } from 'viem';
 import { useAccount, usePublicClient } from 'wagmi';
 import { formatAmount } from './format';
 import { ConnectPrompt } from './InvestPanel';
+import { NoIndexer } from './manage/ix';
 import { PositionCard } from './PositionCard';
 import { positionsFor } from './positions';
+import { useSiteProjects } from './projects';
 import { depositsQuery, linkQuery, projectQuery, same, type Listing, type Trust } from './queries';
 import { useChainNow } from './ui';
 
@@ -18,9 +22,11 @@ interface Props {
 
 export default function Portfolio({ listings: linked, trust, chain }: Props) {
   // Two listings can link to one project: its positions show, and count, once.
-  const listings = linked.filter((l, i) => linked.findIndex((x) => same(x.project, l.project)) === i);
+  const unique = linked.filter((l, i) => linked.findIndex((x) => same(x.project, l.project)) === i);
   const client = usePublicClient();
   const { address, isConnected } = useAccount();
+  // The site's other projects are looked up once a wallet connects, each checked on chain like on /manage/.
+  const { projects: listings, ixPending, ixError, unchecked } = useSiteProjects(unique, trust, chain.id, isConnected, false);
   const now = useChainNow(0);
 
   const links = useQueries({ queries: listings.map((l) => linkQuery(client, trust, l.project)) });
@@ -41,7 +47,7 @@ export default function Portfolio({ listings: linked, trust, chain }: Props) {
     );
   }
 
-  const loading = listings.some((_, i) => links[i].isPending || (trusted(i) && (projects[i].isPending || deposits[i].isPending)));
+  const loading = ixPending || listings.some((_, i) => links[i].isPending || (trusted(i) && (projects[i].isPending || deposits[i].isPending)));
   const failed = listings.some((_, i) => links[i].isError || projects[i].isError || deposits[i].isError);
 
   const groups = listings.flatMap((listing, i) => {
@@ -98,6 +104,7 @@ export default function Portfolio({ listings: linked, trust, chain }: Props) {
             <h2 id={`fp-g-${listing.project}`}>{listing.url ? <a href={listing.url}>{listing.title}</a> : listing.title}</h2>
             {chain.testnet && <span className="fp-tag">Test network</span>}
           </div>
+          {listing.unlisted && <p className="fp-muted">This project has no page on this site at the moment. Your investment and its payments are unaffected.</p>}
           <div className="fp-pos-grid">
             {positions.map((p) => (
               <PositionCard key={String(p.deposit.id)} p={p} ctx={ctx} />
@@ -106,8 +113,9 @@ export default function Portfolio({ listings: linked, trust, chain }: Props) {
         </section>
       ))}
       {loading && <p className="fp-muted">Loading your investments…</p>}
-      {failed && <p className="fp-muted">Some projects couldn't load. Reload the page to try again.</p>}
-      {!loading && !failed && groups.length === 0 && (
+      {(failed || unchecked > 0) && <p className="fp-muted">Some projects couldn't load. Reload the page to try again.</p>}
+      {ixError && !(ixError instanceof NoIndexer) && <p className="fp-muted">Projects without a page on this site couldn't be looked up right now, so an investment in one may be missing here. Reload the page to try again.</p>}
+      {!loading && !failed && !unchecked && groups.length === 0 && (
         <div className="fp">
           <p>This wallet has no investments on this site yet.</p>
         </div>
