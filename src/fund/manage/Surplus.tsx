@@ -164,6 +164,9 @@ function DevFunds() {
   );
 }
 
+/** The feed serves its last price for up to a day and doesn't say when it was set. */
+const PRICE_AGE = 'can be up to 24 hours old';
+
 /** LEMX per one stable token, from an 18-decimal price. */
 const perToken = (p18: bigint) => +Number(formatUnits(p18, 18)).toPrecision(6);
 /** Lowering the floor more than this far under the market asks first. */
@@ -224,7 +227,7 @@ function Compounding() {
           <Kv k={`${v.token.symbol} being swapped`} v={v.amount(s.compoundInFlight)} />
           <Kv k={`${lemx.symbol} bought so far`} v={lemxText(sw.bought)} />
           <Kv k="Floor" help={H.floor} hint="Slices only fill at or above it." v={`${perToken(v.ledger.compoundMinPrice)} ${lemx.symbol} per ${v.token.symbol}`} />
-          <Kv k="Market (price feed)" v={market18 ? `${perToken(market18)} ${lemx.symbol} per ${v.token.symbol}` : '—'} />
+          <Kv k="Market (price feed)" v={market18 ? `${perToken(market18)} ${lemx.symbol} per ${v.token.symbol} · ${PRICE_AGE}` : '—'} />
         </Kvs>
         {sw.done ? (
           <ActionButton
@@ -346,6 +349,7 @@ function Compounding() {
             <p>
               Spends all {v.amount(s.compoundPending)} set aside for LEMX, in slices over time. Slices only fill at or above the floor
               {market18 ? `, starting at ${perToken(floor18)} ${lemx.symbol} per ${v.token.symbol}` : ''}. Until it finishes or is cancelled, nothing else can be bought.
+              {market18 ? ` The floor comes from the price feed's last price, which ${PRICE_AGE}: check the market first.` : ''}
             </p>
           ),
         }}
