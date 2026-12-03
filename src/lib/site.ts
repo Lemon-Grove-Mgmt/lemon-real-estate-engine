@@ -1,5 +1,6 @@
 import { getCollection, getEntry } from 'astro:content';
 import { readClientConfig } from './client-dir.mjs';
+import type { Disclosures } from '../fund/disclosures';
 
 export const config = readClientConfig();
 
@@ -10,9 +11,12 @@ export async function getGeneral() {
 }
 
 /** The client's investor disclosures, on sites with a "fund" block; null until they're written. */
-export async function getInvesting() {
+export async function getInvesting(): Promise<Disclosures | null> {
   if (!config.fund) return null;
-  return (await getEntry('investing', 'investing'))?.data ?? null;
+  // The collection is only defined on sites with a "fund" block (content.config.ts),
+  // so its name isn't in the content types of a site without one.
+  const entry = (await getEntry('investing' as never, 'investing')) as { data: Disclosures } | undefined;
+  return entry?.data ?? null;
 }
 
 export async function getHome() {
