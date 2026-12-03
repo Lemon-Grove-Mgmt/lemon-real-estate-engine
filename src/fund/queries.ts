@@ -86,6 +86,10 @@ export const linkQuery = (client: PublicClient | undefined, trust: Trust, projec
         }),
       ]);
       if (factory.status !== 'success' || owner.status !== 'success' || usdt.status !== 'success' || cycleDuration.status !== 'success') {
+        // A network that didn't answer fails every read the same way a wrong address does. That's an
+        // outage, not a bad link: fail the check (the page says it couldn't load and tries again)
+        // instead of telling an investor the project, and their investment, isn't there.
+        if ((await client!.getChainId()) !== client!.chain!.id) throw new Error('The network answered as a different chain.');
         return { trusted: false, reason: `${project} isn't a fund project on this network` };
       }
       const i = factories.findIndex((f) => same(f, factory.result));
@@ -294,7 +298,7 @@ export const upkeepQuery = (client: PublicClient | undefined, lens: Address, pro
     refetchInterval: REFRESH_MS,
     queryFn: async () => {
       const c = client!;
-      const [pool, scheduler, feed, lemx, nextPayoffId, count, activeSwapId, lemxHeld] = await c.multicall({
+      const [pool, scheduler, feed, lemx, nextPayoffId, count, activeSwapId, lemxHeld, factory] = await c.multicall({
         allowFailure: false,
         contracts: [
           { address: project, abi: projectAbi, functionName: 'pool' },
@@ -305,9 +309,10 @@ export const upkeepQuery = (client: PublicClient | undefined, lens: Address, pro
           { address: project, abi: projectAbi, functionName: 'depositCount' },
           { address: project, abi: projectAbi, functionName: 'activeSwapId' },
           { address: project, abi: projectAbi, functionName: 'lemxHeld' },
+          { address: project, abi: projectAbi, functionName: 'factory' },
         ],
       });
-      const [minimum, pending, status, poolStatus, entries, feeReceiver, feeBps, bpsDenominator, helper, gasToken, depositUsd, withdrawUsd, open, flatFee, requestCount, overdue, lemxPrice, paused] =
+      const [minimum, pending, status, poolStatus, entries, feeReceiver, feeBps, bpsDenominator, helper, gasToken, depositUsd, withdrawUsd, open, flatFee, requestCount, overdue, lemxPrice, paused, version] =
         await c.multicall({
           allowFailure: true,
           contracts: [
@@ -329,6 +334,7 @@ export const upkeepQuery = (client: PublicClient | undefined, lens: Address, pro
             { address: lens, abi: projectLensAbi, functionName: 'overdueBalloons', args: [project, nextPayoffId, count - nextPayoffId] },
             { address: feed, abi: feedAbi, functionName: 'getPrice', args: [lemx] },
             { address: pool, abi: poolAbi, functionName: 'paused' },
+            { address: factory, abi: projectFactoryAbi, functionName: 'VERSION' },
           ],
         });
       const ok = <T,>(r: { status: string; result?: T }) => (r.status === 'success' ? (r.result as T) : null);
@@ -371,13 +377,14 @@ export const upkeepQuery = (client: PublicClient | undefined, lens: Address, pro
       }
 
       // Held LEMX can be locked once its credit, net of the pool's incoming fee, reaches the minimum.
-      let lemxLockable = false;
+      // Null: the pool didn't say (its minimum or the credit couldn't be read), which isn't "too little".
+      let lemxLockable: boolean | null = false;
       const min = ok(minimum);
       const poolFee = poolFeeOf(ok(feeReceiver), ok(feeBps), ok(bpsDenominator));
-      if (lemxHeld > 0n && min !== null) {
+      if (lemxHeld > 0n) {
         const net = netOfPoolFee(lemxHeld, poolFee);
-        const credit = await c.readContract({ address: pool, abi: poolAbi, functionName: 'getDepositCredit', args: [lemx, net] }).catch(() => 0n);
-        lemxLockable = credit + 1n >= min;
+        const credit = min === null ? null : await c.readContract({ address: pool, abi: poolAbi, functionName: 'getDepositCredit', args: [lemx, net] }).catch(() => null);
+        lemxLockable = credit === null ? null : credit + 1n >= min!;
       }
 
       // The LEMX purchase in progress, if any.
@@ -438,6 +445,8 @@ export const upkeepQuery = (client: PublicClient | undefined, lens: Address, pro
         overdue: ok(overdue),
         fees,
         lemxPrice: ok(lemxPrice),
+        /** The contract version, which is its factory's; null if the factory didn't say. */
+        version: ok(version) as bigint | null,
         lemxLockable,
         swap,
       };

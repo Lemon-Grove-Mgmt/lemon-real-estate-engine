@@ -142,6 +142,7 @@ html[data-theme='dark'] body { --ok: color-mix(in srgb, #86efac 60%, var(--text)
 .fund-toast-links { display: flex; flex-wrap: wrap; gap: 2px 10px; }
 .fund-toast-confirmed { border-left-color: color-mix(in srgb, #16a34a 70%, var(--text)); }
 .fund-toast-failed { border-left-color: color-mix(in srgb, #dc2626 75%, var(--text)); }
+.fund-toast-unconfirmed { border-left-color: color-mix(in srgb, #d97706 75%, var(--text)); }
 .fund-toast-close { flex: none; background: none; border: 0; font-size: 1.2rem; line-height: 1; cursor: pointer; color: var(--muted); padding: 2px 4px; }
 
 /* ---------- Phones: Invest bar while the panel is out of view ---------- */
@@ -372,6 +373,7 @@ a.mg-btn { text-decoration: none; }
 .mg-card:not(.mg-flush) .mg-table th:first-child, .mg-card:not(.mg-flush) .mg-table td:first-child { padding-left: 0; }
 .mg-card:not(.mg-flush) .mg-table th:last-child, .mg-card:not(.mg-flush) .mg-table td:last-child { padding-right: 0; }
 .mg-done-row td { color: var(--muted); }
+.mg-list { margin: 4px 0 6px; padding-left: 1.2em; }
 .mg-rows { list-style: none; margin: 0; padding: 0; display: grid; }
 .mg-rows > li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: .88rem; }
 .mg-rows > li:last-child { border-bottom: 0; }
@@ -511,3 +513,6 @@ a.mg-btn { text-decoration: none; }
 .mg-when { text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
 .mg-role-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .mg-role-head h3 { font-size: .95rem; font-weight: 600; }
+
+/* A full address in a narrow column wraps instead of pushing the page wide. */
+.mg-break { overflow-wrap: anywhere; }

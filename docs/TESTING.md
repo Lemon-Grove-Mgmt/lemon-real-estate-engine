@@ -57,8 +57,8 @@ this public repo.
    ```json
    "fund": {
      "chainId": 97,
-     "factories": ["0x8f2548d8d41394BA2c8Cc1bc364CD24EC2eA7FC1"],
-     "lens": "0x2aa6717bfA3122dCeFdb91931cE48E946Ae816a2",
+     "factories": ["0x4F0810b75e9703FB44528144A52113bF1f829fCb", "0x8f2548d8d41394BA2c8Cc1bc364CD24EC2eA7FC1"],
+     "lens": "0x1a6a4698994443De3366216607B5aB8e92E7ec24",
      "trustedOwners": ["<W1>"],
      "indexerUrl": "http://localhost:8787"
    }
@@ -117,7 +117,7 @@ this public repo.
    | | |
    |---|---|
    | Engine QA project | `0x7fAB1DA7b651c3056131F4AD0067276763B365EE` (owner W1, linked to Example Listing One) |
-   | Factory / lens | `0x8f2548d8d41394BA2c8Cc1bc364CD24EC2eA7FC1` / `0x2aa6717bfA3122dCeFdb91931cE48E946Ae816a2` |
+   | Factory / lens | Version 6: `0x4F0810b75e9703FB44528144A52113bF1f829fCb` / `0x1a6a4698994443De3366216607B5aB8e92E7ec24`. The QA project above is from the version 5 factory `0x8f2548d8d41394BA2c8Cc1bc364CD24EC2eA7FC1`, which stays in `fund.factories` so it still shows |
    | tUSDT | `0xb3414bB6e640783931360833765E4d565D5bfF01` |
 
 7. **Timing.** Sandbox cycles are 5 minutes, the pool lock 30 minutes and the
@@ -214,6 +214,7 @@ a bookkeeping check that fails is always a failure. Log it (see
 | G.10 ✅ | A multi-step action (Pay investors with several runs; an action that needs a token allowance) | One toast for the job, showing each step, then a closing line saying what happened, with a link to each transaction ("transaction 1", "transaction 2"). **On-chain:** one transaction per step, each snapshot equal to the chain |
 | G.11 ✅ | Reject an action in MetaMask, then run another | The cancelled toast stays until closed; the new one stacks above it (up to six). Confirmed toasts close after 8 seconds |
 | G.12 ✅ | Connected, open a project; then open `#<project>/investors/0xnot` | Your wallet's tUSDT balance shows beside your roles. The bad link says "That isn't a wallet address" with a link back to the investors |
+| G.13 ✅ | Open a project that has deposits and no listing linking to it (create one on `/manage/`, take a recorded deposit, don't link it) | A warning above the pages: **Investors are in, and no listing links to this project**, with what investors are owed and **Link to a listing**. It goes once a listing links to the project |
 
 ## D1. Create a project
 
@@ -234,6 +235,9 @@ link them to a listing in the editor. D1.1–D1.4 follow the dashboard's cases.
 | D1.10 ❌ | From W5 (or the fund console), create a project naming W1 as its owner. Open `/manage/`, then `/manage/#<its address>` | `/manage/` doesn't list it, even though W1 owns it, because W5 isn't a trusted owner. Its link says it's "Not one of this site's projects" | `ProjectCreated` (owner W1, creator W5) |
 | D1.11 ✅ | Open a project a listing links to on `/manage/`, then **Edit project page** (signed in to the editor) | A new tab opens that listing in the editor. Unlisted projects don't have the button; they have **Link to a listing** | |
 | D1.12 ❌ | Minimum investment below the pool's minimum (sandbox pool: 1,000 tUSDT, no fee), e.g. `999.99`; then a raise cap of `500` | "At least 1,000 tUSDT, so each deposit can go into the pool on its own." and, for the cap, "At least 1,000 tUSDT, the smallest deposit the pool can take." MetaMask doesn't open. With a pool fee the figure is higher (0.25% fee: 1,002.5) | |
+| D1.13 ❌ | Company wallet or management fee wallet: the pool's address, then the token's; then the address the review says the project will have | The first two: "That's one of the fund's own contracts, not a wallet." The third: **A payout wallet is the project's own address**, and **Create project** is dimmed | The factory would accept all three; money paid there could never leave |
+| D1.14 ✅ | Fill in interest of `20`% per cycle, a management fee of `6`%, a renewal fee of `100`% and a term of `500` years; then ordinary terms | The review shows **Unusual terms: check them against the signed terms**, naming each one (interest over 10% or a management fee over 5% per cycle, a renewal fee over 10%, a term or renewal over 30 years). **Create project** still works. With ordinary terms the warning isn't shown | The factory accepts them |
+| D1.15 ❌ | In the browser's storage (`fund-created-projects`), add another project's address under any name, once with no other fields and once with a made-up `factory`, `creator`, `owner` and `salt`. Separately, have the indexer report a project with a trusted owner as `creator` that someone else created | None of them is listed. A project created from this browser is (its stored details give its address at the factory), and so is one the indexer reports whose creation transaction shows a trusted creator. An entry stored before these details were kept is looked up at the indexer | `predictProjectAddress(creator, owner, salt)` equals the project; the receipt's `ProjectCreated` names the creator |
 
 ## D2. Team and roles (Settings & team)
 
@@ -245,6 +249,7 @@ link them to a listing in the editor. D1.1–D1.4 follow the dashboard's cases.
 | D2.4 ✅ | W1 → Payout wallets → propose W3 as company wallet. Connect the *current* company wallet | Its Needs attention: **Company wallet change waiting on you** → **Accept**. Payout wallets shows W3 | `CompanyWalletProposed`, `CompanyWalletChanged`. Sim accept from W5: `NotCurrentWallet`. Same for the fee wallet |
 | D2.5 ✅ | W2 → its Manager card → **Leave** (confirm dialog); W1 gives it back. W1 → **Remove** W2's Operations role (confirm), then gives it back | The role cards update after each; both dialogs say what happens before anything is sent | `RoleRevoked`, `RoleGranted` |
 | D2.6 ✅ | No indexer (G.5) → **Check a wallet** with W2's address | Lists W2's roles, read from the chain | Matches `state` |
+| D2.7 ❌ | W1 → Payout wallets → propose the project's own address, then its token, then its pool, for either wallet | "That's this project's own address, not a wallet." / "That's one of the fund's own contracts, not a wallet." **Propose** stays dimmed. An ordinary wallet is accepted | The contract would accept them |
 
 ## D3. Raise
 
@@ -260,6 +265,7 @@ link them to a listing in the editor. D1.1–D1.4 follow the dashboard's cases.
 | D3.8 ✅ | On a project made for it: W1 → **Close the raise** (confirm) | Badge **Raise closed**; the listing stops taking deposits for good | `ProjectClosed(by, totalRaised)`; sims: deposit `ProjectNotOpen`, closing again `ProjectNotOpen` |
 | D3.9 ✅ | A project whose US and International rates are equal, with no International principal | One class everywhere: Overview terms show one "Interest" rate; Investors has no US / International subtotals or filters; the approve form offers US only (an existing International investor keeps its option when changed); Settings shows one "Interest" line | — |
 | D3.10 ❌ | Turn the sandbox pool's fee on (`setFeeReceiver`, 0.25%); with 1,001 waiting to be placed, look at Raise and Needs attention; then with 1,003 | At 1,001: **Principal waiting for the pool's minimum** ("1,000 tUSDT, after its fee"), and **Place in the pool** is dimmed. At 1,003: **Principal ready to place**, and placing works | `deployPrincipal` reverts `BelowLpMinimum` at 1,001 (1,001 × 10,000 / 10,025 = 998.5) and succeeds at 1,003 |
+| D3.11 ❌ | W2 → Raise → approve the project's own address as an investor, then its token, then its pool; the same in **Record a deposit made off the site** | Each field says it isn't a wallet (as D2.7) and **Approve** / **Record deposit** stay dimmed | The contract would accept them |
 
 ## D4. Investors and positions
 
@@ -293,6 +299,7 @@ link them to a listing in the editor. D1.1–D1.4 follow the dashboard's cases.
 | D6.3 🔒 | W5 → Surplus & development | Split, Withdraw and Start buying LEMX: 🔒 Manager only | Sims: `MissingRole(MANAGER_ROLE, W5)` |
 | D6.4 ✅ | W2 → **Max** → **Withdraw** | Arrives at the company wallet shown on the card | `DevWithdrawn(to = company wallet, by = W2, amount)` (not to W2). Sim above the balance: `ExceedsBalance` |
 | D6.5 ❌ | Project paused (Settings → **Pause**) → Withdraw | Dimmed: "The project is paused." Investor payments still run. **Resume** afterwards | `Paused`, `Unpaused`. While paused, `refusals`: withdraw and deposit `ProjectPaused`, payments and collecting succeed |
+| D6.6 ✅ | Split with more to **Repay investors** than investors are still owed less what the repayment fund holds | A dialog names the extra and says it can't be moved back out; **Split anyway** sends it, **Cancel** doesn't. No dialog within what is owed | `SplitExecuted` as D6.2 |
 
 ## D7. Buying LEMX (compounding)
 
@@ -300,10 +307,11 @@ link them to a listing in the editor. D1.1–D1.4 follow the dashboard's cases.
 |---|---|---|---|
 | D7.1 ✅ | W2 → **Start buying LEMX** | The card shows 0 of 24 slices, the next slice time, the floor and the market price; header badge **Buying LEMX** | `CompoundStarted(id, swapId, amount, 24, 3600, minPrice)`, minPrice = market × (1 − slippage); set-aside → 0, in flight = amount. Sims: starting again `CompoundInFlight`, finishing now `CompoundNotFinished` |
 | D7.2 ✅ | Console: fill a few slices | Progress updates; Overview shows **Buying LEMX: n of 24 slices filled** | The scheduler's swap: slices completed, LEMX bought |
-| D7.3 ✅ | Console: fill the rest | **LEMX purchase finished** → **Finish** appears exactly when nothing is left to swap. Finishing locks the LEMX in the pool | `CompoundFinalized`, `LemxDeposited(lemx, credit, unlock)` with credit at the feed price; pool principal + credit |
+| D7.3 ✅ | Console: fill the rest | **LEMX purchase finished** → **Finish** appears exactly when nothing is left to swap. Finishing locks the LEMX in the pool (version 5, as run). On version 6, not yet re-run: Finish only collects the LEMX, the message says it is held, and **Lock now** locks it | Version 5: `CompoundFinalized`, `LemxDeposited(lemx, credit, unlock)` with credit at the feed price; pool principal + credit. Version 6: `CompoundFinalized` with credit 0 and LEMX held > 0, then `LemxDeposited` from `depositHeldLemx` |
 | D7.4 ✅ | Start again → **Lower floor** → **Cancel the purchase** (confirm) | The floor drops; unswapped tUSDT goes back to the LEMX set-aside; Activity reads **LEMX purchase #N ended early** | `CompoundFloorEscalated(id, old, new)`; sim a higher floor `FloorNotLower`. Cancel: `CompoundFinalized` with the unswapped amount returned; set-aside + that amount |
-| D7.5 ✅ | LEMX below the pool's minimum when a purchase finishes | **LEMX waiting to be locked** → **Lock now** once it can be locked (until then it says why). The Finish or Cancel message says the LEMX is held, not locked | No `LemxDeposited`; LEMX held > 0; sim `depositHeldLemx` `BelowLpMinimum` until it reaches the minimum, then `LemxDeposited` |
+| D7.5 ✅ | LEMX below the pool's minimum when a purchase finishes (on version 6 every purchase leaves LEMX held; this row is the below-minimum case) | **LEMX waiting to be locked** → **Lock now** once it can be locked (until then it says why). The Finish or Cancel message says the LEMX is held, not locked | No `LemxDeposited`; LEMX held > 0; sim `depositHeldLemx` `BelowLpMinimum` until it reaches the minimum, then `LemxDeposited` |
 | D7.6 ✅ | A purchase running; console **Set LEMX $** above the start price × (1 + slippage), e.g. 9.5 | The card's badge reads **Below the floor** with a warning; the overview has the to-do **Buying LEMX: the market is below the floor** → **Lower floor** clears both. Set the price back afterwards | Console **Fill slices**: `BelowFloor(price, minPrice)` (the slice is skipped). After lowering: `CompoundFloorEscalated` and slices fill |
+| D7.7 ✅ | A purchase running on a version 6 project while the pool's fee can't be priced (its price helper not answering); then with LEMX held, look at **Lock now** | **Cancel the purchase** and **Finish** stay available and go through: on version 6 they send no pool fee. **Lock now** is dimmed with "The pool can't be read right now.", and Needs attention says the same. On a version 5 project Cancel and Finish stay dimmed until the fee can be priced | `CompoundFinalized`; LEMX held, no `LemxDeposited` |
 
 ## D8. Repayment (first in, first out)
 
@@ -315,6 +323,7 @@ link them to a listing in the editor. D1.1–D1.4 follow the dashboard's cases.
 | D8.4 ✅ | Cover a deposit that's past maturity | Still **Late** until repaid; the Repay task is critical | As D8.2 when repaid |
 | D8.5 ✅ | The next deposit is the one waiting for interest (D5.4) while the fund covers it | No Repay button; the overdue task says its interest has to be paid first | Sim `payoffNext`: `InterestNotCurrent(id)` |
 | D8.6 ✅ | Repay the last deposit of a filled or closed project | Health **Fully repaid**; what was left in the reserves moves to earnings; splits offer only development and LEMX | `ProjectFullyRepaid(at, reservesReleasedToNet)`; `BucketMoved … RepaidRelease`; reserves, fund and waiting principal → 0. Sims: adding repayment money `ProjectRepaid`, nothing left to repay `NothingToPayOff` |
+| D8.7 ✅ | **Add to the repayment fund** with more than investors are still owed less what the fund holds | A dialog names the extra and says it can't be moved back out; **Add it anyway** sends it, **Cancel** doesn't. No dialog within what is owed | As D8.2 |
 
 ## D9. Pool principal coming back (30-minute lock)
 
@@ -423,6 +432,7 @@ fixed in the commits from 2c67453 on, except those listed as open.
 | D1.1–D1.12 (Nov 10, testnet) | Pass with MetaMask. W1 created "Engine QA walk Nov 10" (`0x1e8E…Da02`, `0xa7bbb45e…fe56e`) with the indexer stopped: the address was the one predicted, `config()` equals every term, and D1.9 held (listed here, not in another browser until the indexer was back). D1.4's reject: "You cancelled in your wallet.", form kept. D1.5, D1.6, D1.8 and D1.11 used the test site's editor in local-repository mode, with a rebuild after each save: D1.5's link filled in the name and Investment → Project contract address; D1.6 offered only the listing with no project, and the clipboard held the address; D1.11 opened the listing's entry. D1.10: W5 created "W5 for W1 (D1.10)" from the fund console (`0x2a1E…a340`, owner W1): the indexer has it, but neither W1 nor W5 sees it, and its link is refused. D1.12 with the sandbox fee on: "At least 1,002.5 tUSDT". D1.8: W5 got **New project** and Manage, and the Owner list showed its name; a malformed address was left out with a build warning; emptying the list went back to `fund.trustedOwners`. Open, for the team: the editor's list replaces `fund.trustedOwners` instead of adding to it, so with W5 alone W1's projects left `/manage/` and every listing said "Investing isn't available" |
 | D3.1–D3.8, D4.1–D4.4 | Pass |
 | D3.10 (Nov 10) | Pass on "Engine QA walk Nov 10" with the sandbox pool's fee on: at 1,001 waiting, Needs attention said "Principal waiting for the pool's minimum … (1,000 tUSDT, after its fee)", **Place in the pool** was dimmed ("Below the pool's minimum, after its fee.") and `deployPrincipal` simulated `BelowLpMinimum`; after funding 2 more, "Principal ready to place" and **Place it** (`0x2f6d73c2…658f`): 1,000.4988 lent, 2.5012 fee, 1 wei left, shown as 0 with no task. The fee was turned off again |
+| G.13, D1.13–D1.15, D2.7, D3.11, D6.6, D7.7, D8.7 (Dec 2, anvil fork) | Pass with MetaMask (W1) on an anvil fork of BSC testnet, with a stand-in indexer. Sent through the wallet: a create (D1.15), a split past the dialog (D6.6), and a Cancel on a version 6 project while the pool's fee couldn't be priced (D7.7: 400 tUSDT back, 100 tLEMX held). D8.7's dialog was shown and cancelled, not sent. D7.7's version 5 half was seen with an injected test wallet only |
 | D5.1–D5.6, D6.1–D6.5 | Pass |
 | D5.4 again, D5.7–D5.9, D8.3 (Nov 10) | Pass. On the fourth project (deposits past maturity, payments waiting): D5.9's **Pay investors** was dimmed ("Add 200 tUSDT or more first: a run now would pay nothing.") with no Pay investors in Needs attention, and offered again after **Add money** 1,000; the run (`0x289b212d…bc88`) paid deposit #1 three cycles and stopped, and the toast and the card's **Last payment run** said "Paid 900 tUSDT of interest: deposit #1 (3 cycles). Management fees: 400 tUSDT deferred … Deposit #1 is waiting: its next cycle needs 200 tUSDT more." (400 is the total now deferred; this run added 150). D5.8: one payment item covering the deferred fees and the reserve refill. D8.3: "2 deposits have matured and aren't repaid", repaid oldest first: #0, #1. D5.9 also before a sweep on the new project ("Add 20.02 tUSDT or more first"). D5.7 on the new project, one cycle paid with its fee deferred and the next due: **Fill in** put in 75.075 (20.02 interest, its fee, the 5.005 deferred, both reserves back to target); after adding it and paying (`0xff81383b…d0ba`): nothing due, nothing deferred, reserves 40.04 and 5.005 at their targets, earnings 0, "All caught up" |
 | D7.1–D7.6, D8.1–D8.6, D9.1–D9.3 | Pass |

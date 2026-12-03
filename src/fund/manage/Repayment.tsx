@@ -9,7 +9,7 @@ import { useIxLpWithdrawals } from './ix';
 import { InfoTip } from './Tip';
 import { ActionButton, AmountInput, Badge, Bar, Callout, Card, Dated, Empty, Field, Line, Stat, TipButton, TipLink, When, checkAmount, relative } from './ui';
 import { same } from '../queries';
-import { useV, type View } from './view';
+import { owedPrincipal, useV, type View } from './view';
 
 export function Repayment() {
   return (
@@ -123,6 +123,7 @@ function AddRepayment() {
   const [amount, setAmount] = useState('');
   const [a, err] = checkAmount(v, amount);
   const operations = v.can('OPERATIONS_ROLE');
+  const extra = a ? overFund(v, a) : 0n;
   return (
     <Card title="Add repayment money" help={H.addRepayment} subtitle={`Property income or sale proceeds go straight to the repayment fund${operations ? ', recorded as from Operations' : ''}.`}>
       <Field label="Amount" error={err}>
@@ -133,6 +134,7 @@ function AddRepayment() {
         tip={DO.addRepayment}
         disabled={!a || v.s.fullyRepaid}
         reason={v.s.fullyRepaid ? 'Every deposit has been repaid.' : 'Enter an amount.'}
+        confirm={extra > 0n ? { label: 'Add it anyway', body: <OverFund extra={extra} /> } : undefined}
         run={async (ctx) => {
           await ctx.send(`Add ${v.amount(a!)} to the repayment fund`, { functionName: 'depositPayoff', args: [a!] }, { pulls: a! });
           ctx.done(`Added ${v.amount(a!)} to the repayment fund.`);
@@ -217,6 +219,24 @@ function PoolPrincipal() {
       )}
       {claimed > 0 && <p className="mg-muted mg-small-text">{claimed} claimed earlier.</p>}
     </Card>
+  );
+}
+
+/** How much of `adding` would put the repayment fund above everything investors are still owed. */
+export function overFund(v: View, adding: bigint) {
+  const over = v.s.payoffPool + adding - owedPrincipal(v);
+  return over > 0n ? (over < adding ? over : adding) : 0n;
+}
+
+/** The warning before the repayment fund takes more than is owed: the contract accepts it and can't give it back. */
+export function OverFund({ extra }: { extra: bigint }) {
+  const v = useV();
+  const owed = owedPrincipal(v);
+  return (
+    <p>
+      {owed > 0n ? `Investors are still owed ${v.amount(owed)} of principal` : 'No investor is owed principal right now'} and the repayment fund already holds {v.amount(v.s.payoffPool)}. {v.amount(extra)} of this is more
+      than the fund needs. It can't be moved back out: it stays in the fund for later deposits, and returns to earnings only once the raise has ended and every deposit is repaid.
+    </p>
   );
 }
 

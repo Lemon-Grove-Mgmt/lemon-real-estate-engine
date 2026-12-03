@@ -11,7 +11,7 @@ import { OWNER_ROLE_ID, ROLES, ROLE_ID, ROLE_LABEL, type Role } from '../roles';
 import { ixProblem, useIxProject } from './ix';
 import { yearly } from './Overview';
 import { DO, H, ROLE_HELP } from './help';
-import { ActionButton, Addr, Badge, Callout, Card, ConfirmButton, Field, Kv, Kvs } from './ui';
+import { ActionButton, Addr, Badge, Callout, Card, ConfirmButton, Field, Kv, Kvs, notAWallet } from './ui';
 import { useV } from './view';
 
 const CARDS = ['OWNER_ROLE', ...ROLES] as const;
@@ -35,6 +35,7 @@ export function Settings() {
 
 function Team() {
   const v = useV();
+  const client = usePublicClient();
   const ix = useIxProject(v.listing.project);
   const [role, setRole] = useState<Role>('MANAGER_ROLE');
   const [who, setWho] = useState('');
@@ -98,6 +99,9 @@ function Team() {
             disabled={!isAddress(who.trim())}
             reason="Enter a wallet address."
             run={async (ctx) => {
+              // The contract accepts a role the wallet already has and changes nothing: don't spend a transaction on it.
+              const held = await client!.readContract({ address: v.listing.project, abi: projectAbi, functionName: 'hasRole', args: [ROLE_ID[role], who.trim() as Address] });
+              if (held) throw new Error(`That wallet already has the ${ROLE_LABEL[role]} role. Nothing was sent.`);
               await ctx.send(`Give the ${ROLE_LABEL[role]} role`, { functionName: 'grantRole', args: [ROLE_ID[role], who.trim() as Address] });
               ctx.done(`${ROLE_LABEL[role]} role given.`);
             }}
@@ -198,6 +202,7 @@ function WalletRow({ label, help, current, pending, propose, accept }: { label: 
   const v = useV();
   const [next, setNext] = useState('');
   const mine = v.account?.toLowerCase() === current.toLowerCase();
+  const nextOff = notAWallet(v, next);
   return (
     <div className="mg-wallet-row">
       <div className="mg-line">
@@ -231,7 +236,7 @@ function WalletRow({ label, help, current, pending, propose, accept }: { label: 
         </Callout>
       )}
       <div className="mg-inline">
-        <Field label={`Propose a new ${label.toLowerCase()}`} error={next.trim() && !isAddress(next.trim()) ? "That isn't a wallet address." : undefined}>
+        <Field label={`Propose a new ${label.toLowerCase()}`} error={nextOff ?? (next.trim() && !isAddress(next.trim()) ? "That isn't a wallet address." : undefined)}>
           {(id, d) => <input id={id} aria-describedby={d} className="mg-input mg-mono" placeholder="0x…" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="off" spellCheck={false} />}
         </Field>
         <ActionButton
@@ -239,8 +244,8 @@ function WalletRow({ label, help, current, pending, propose, accept }: { label: 
           title={`Propose a ${label.toLowerCase()}`}
           tip={DO.propose}
           need="ADMIN_ROLE"
-          disabled={!isAddress(next.trim())}
-          reason="Enter a wallet address."
+          disabled={!isAddress(next.trim()) || Boolean(nextOff)}
+          reason={nextOff ?? 'Enter a wallet address.'}
           run={async (ctx) => {
             await ctx.send(`Propose a ${label.toLowerCase()}`, { functionName: propose, args: [next.trim() as Address] });
             ctx.done('Proposed. The current wallet has to accept it.');

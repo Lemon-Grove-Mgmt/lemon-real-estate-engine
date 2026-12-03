@@ -8,11 +8,12 @@
 // reached from the keyboard too.
 import { useConnectModal } from '@rainbow-me/rainbowkit';
 import { useId, useRef, useState, type ReactNode } from 'react';
-import type { Address, TransactionReceipt } from 'viem';
+import { isAddress, type Address, type TransactionReceipt } from 'viem';
 import { useAccount } from 'wagmi';
 import { projectAbi } from '../abi';
 import { POOL_PAUSED_FAILED, explain } from '../errors';
 import { formatTime, plainAmount, parseAmount, shortAddress } from '../format';
+import { same } from '../queries';
 import { newToast, useSend, useTxNote, type Call } from '../tx';
 import { DO } from './help';
 import { InfoTip, useTip } from './Tip';
@@ -212,6 +213,19 @@ export function checkAmount(v: View, text: string, opts: { max?: bigint; min?: b
   if (opts.min !== undefined && a < opts.min) return [null, `At least ${v.amount(opts.min)}.`];
   if (opts.max !== undefined && a > opts.max) return [null, `That's more than ${opts.maxLabel ?? 'is available'} (${v.amount(opts.max)}).`];
   return [a, undefined];
+}
+
+/**
+ * Why a typed address can't be someone's wallet: it's the project itself, its
+ * token or its pool. The contract accepts them, and money paid or credited to
+ * them stays there.
+ */
+export function notAWallet(v: View, text: string): string | undefined {
+  const a = text.trim();
+  if (!isAddress(a)) return undefined;
+  if (same(a, v.listing.project)) return "That's this project's own address, not a wallet.";
+  if (same(a, v.token.address) || same(a, v.u.pool)) return "That's one of the fund's own contracts, not a wallet.";
+  return undefined;
 }
 
 /** An address linking to the explorer, with a copy button. */
