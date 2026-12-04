@@ -68,7 +68,12 @@ build was queued; build failures show up in Cloudflare's build notifications.
 3. Change the CMS form in `src/cms/config.mjs` and the matching schema in
    `src/content.config.ts` together. `pnpm check:cms` validates the CMS config
    against Sveltia's schema (it also runs as part of `pnpm build`).
-4. Bump `@sveltia/cms` deliberately (it's in beta) and test the editor
+   A block of fields that may be missing takes `.prefault({})`, not
+   `.default({})`: with zod 4 a default is returned as it is, so `{}` would
+   skip the defaults of the fields inside it.
+4. `pnpm typecheck` checks the TypeScript (it generates Astro's content types
+   first, so it needs a `client/`). The build check runs it before the build.
+5. Bump `@sveltia/cms` deliberately (it's in beta) and test the editor
    locally before merging.
 
 ## Local development

@@ -8,9 +8,10 @@
 // approve it in Safe{Wallet} first, so the toast says so instead of waiting.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { WaitForTransactionReceiptTimeoutError, erc20Abi, type Abi, type Address, type Chain, type Hash, type TransactionReceipt } from 'viem';
+import { TransactionReceiptNotFoundError, WaitForTransactionReceiptTimeoutError, erc20Abi, type Abi, type Address, type Chain, type Hash, type TransactionReceipt } from 'viem';
 import { useAccount, useConfig, usePublicClient } from 'wagmi';
 import { switchChain, writeContract } from 'wagmi/actions';
+import { projectAbi, projectFactoryAbi } from './abi';
 import { explain, isAllowanceRefusal } from './errors';
 import { gasLimit } from './gas';
 import { useRefreshProject } from './queries';
@@ -31,6 +32,8 @@ interface Toast {
   /** Every transaction the job has sent, in order. */
   hashes: Hash[];
   detail?: string;
+  /** A confirmation that says something the reader has to see: it stays until closed. */
+  keep?: boolean;
 }
 
 interface SendOptions {
@@ -52,8 +55,8 @@ interface SendOptions {
 
 /** Resolves with the receipt, or null when a Safe has queued it for its other signers. */
 type Send = (label: string, call: Call, opts: SendOptions) => Promise<TransactionReceipt | null>;
-/** Show what a run of transactions did, or why it stopped (in its toast, keeping its links). */
-type Note = (label: string, detail: string, failed?: boolean, toast?: number) => void;
+/** Show what a run of transactions did, or why it stopped (in its toast, keeping its links). `keep` holds a success open until it's closed. */
+type Note = (label: string, detail: string, failed?: boolean, toast?: number, keep?: boolean) => void;
 
 const TxContext = createContext<{ send: Send; note: Note } | null>(null);
 
@@ -71,6 +74,12 @@ const INDEXER_LAG_MS = 6_000;
  * reload follows it again.
  */
 const CONFIRM_WAIT_MS = 10 * 60_000;
+/**
+ * A transaction the network still hasn't mined this long after it was sent
+ * was dropped, for all practical purposes: a reload stops following it, so
+ * its toast doesn't come back on every page for good.
+ */
+const GIVE_UP_MS = 24 * 60 * 60_000;
 /**
  * An account that has delegated to a smart-account contract (EIP-7702, as
  * MetaMask's smart accounts do) has this code: 0xef0100 and the contract's
@@ -100,6 +109,13 @@ class Unconfirmed extends Error {
   }
 }
 
+/** Sent over GIVE_UP_MS ago and never mined: no longer followed. */
+class Dropped extends Error {
+  constructor() {
+    super("The network hasn't confirmed it in a day, so it was most likely dropped and this page has stopped following it. Check it with the link before sending it again.");
+  }
+}
+
 /** A sent transaction that reverted on chain, with its block so it can be replayed to say why. */
 class Reverted extends Error {
   constructor(
@@ -115,7 +131,21 @@ interface Pending {
   label: string;
   project: Address;
   chainId: number;
+  /** When it was sent (ms). Records from before this was kept have none, and count from the first reload that finds them. */
+  sent?: number;
+  /** The call, so a reload can replay it to say why it failed. Only the contracts this file knows the ABIs of. */
+  call?: { abi: keyof typeof ABIS; address: Address; functionName: string; args: string; value?: string; account: Address };
 }
+
+/** The ABIs a pending call can be replayed with after a reload. */
+const ABIS = { project: projectAbi, factory: projectFactoryAbi, token: erc20Abi } as const;
+// Arguments go to browser storage as JSON, which has no bigint.
+const packArgs = (args: readonly unknown[] = []) => JSON.stringify(args, (_, v) => (typeof v === 'bigint' ? { $big: v.toString() } : v));
+const unpackArgs = (text: string): unknown[] => JSON.parse(text, (_, v) => (v && typeof v === 'object' && typeof v.$big === 'string' ? BigInt(v.$big) : v));
+/** Amounts can't be formatted after a reload (the token isn't known here): a message that needs one gives way to the plain one. */
+const noAmounts = (): string => {
+  throw new Error('no amounts');
+};
 
 // Browser storage can be unavailable (private windows, blocked site data).
 function readPending(): Pending | null {
@@ -144,12 +174,12 @@ export function TxProvider({ chain, children }: { chain: Chain; children: ReactN
   const jobs = useRef(new Map<number, string>());
   const close = useCallback((id: number) => setToasts((ts) => ts.filter((t) => t.id !== id)), []);
   /** Show a step in a job's toast: a new toast goes on top, and a hash is added to its links. */
-  const show = useCallback((id: number, label: string, status: Toast['status'], extra: { hash?: Hash; detail?: string; replaces?: Hash } = {}) => {
+  const show = useCallback((id: number, label: string, status: Toast['status'], extra: { hash?: Hash; detail?: string; replaces?: Hash; keep?: boolean } = {}) => {
     setToasts((ts) => {
       const old = ts.find((t) => t.id === id);
       // A sped-up transaction is mined under a new hash: its link takes the old one's place.
       const hashes = (old?.hashes ?? []).filter((h) => h !== extra.replaces);
-      const next: Toast = { id, label, status, detail: extra.detail, hashes: extra.hash && !hashes.includes(extra.hash) ? [...hashes, extra.hash] : hashes };
+      const next: Toast = { id, label, status, detail: extra.detail, keep: extra.keep, hashes: extra.hash && !hashes.includes(extra.hash) ? [...hashes, extra.hash] : hashes };
       // Once an action goes through, its earlier failed tries have nothing left to say.
       const job = (t: Toast) => jobs.current.get(t.id) ?? t.label;
       const kept = status === 'confirmed' ? ts.filter((t) => t.id === id || t.status !== 'failed' || job(t) !== (jobs.current.get(id) ?? label)) : ts;
@@ -204,9 +234,38 @@ export function TxProvider({ chain, children }: { chain: Chain; children: ReactN
     const p = readPending();
     if (p && p.chainId === chain.id) {
       const id = newToast();
-      finish(id, p.label, p.hash, p.project).catch((e) =>
-        show(id, p.label, e instanceof Unconfirmed ? 'unconfirmed' : 'failed', { detail: explain(e), ...(e instanceof Replaced ? { replaces: p.hash } : { hash: p.hash }) }),
-      );
+      const follow = async () => {
+        if (!p.sent) writePending({ ...p, sent: Date.now() });
+        else if (Date.now() - p.sent > GIVE_UP_MS) {
+          // Mined after all? Then it is reported like any other. Only a clear "no receipt" ends it: a node that can't answer doesn't.
+          const mined = await client.getTransactionReceipt({ hash: p.hash }).then(
+            () => true,
+            (e) => (e instanceof TransactionReceiptNotFoundError ? false : null),
+          );
+          if (mined === false) {
+            writePending(null);
+            throw new Dropped();
+          }
+        }
+        return finish(id, p.label, p.hash, p.project);
+      };
+      follow().catch(async (e) => {
+        let detail = explain(e);
+        // Replayed at its block, a reverted transaction names the refusal, as it does without a reload (sendOne).
+        if (e instanceof Reverted && p.call) {
+          try {
+            const c = p.call;
+            await client.simulateContract({ address: c.address, abi: ABIS[c.abi] as Abi, functionName: c.functionName, args: unpackArgs(c.args), value: c.value ? BigInt(c.value) : undefined, account: c.account, blockNumber: e.blockNumber });
+          } catch (why) {
+            try {
+              detail = `Nothing was changed. ${explain(why, noAmounts)}`;
+            } catch {
+              // The plain message stays.
+            }
+          }
+        }
+        show(id, p.label, e instanceof Unconfirmed || e instanceof Dropped ? 'unconfirmed' : 'failed', { detail, ...(e instanceof Replaced ? { replaces: p.hash } : { hash: p.hash }) });
+      });
     }
   }, [client, chain.id, finish, show]);
 
@@ -238,7 +297,15 @@ export function TxProvider({ chain, children }: { chain: Chain; children: ReactN
           return null;
         }
         hash = sent;
-        writePending({ hash, label, project, chainId: chain.id });
+        const abi = (Object.keys(ABIS) as (keyof typeof ABIS)[]).find((k) => ABIS[k] === call.abi);
+        writePending({
+          hash,
+          label,
+          project,
+          chainId: chain.id,
+          sent: Date.now(),
+          ...(abi ? { call: { abi, address: call.address, functionName: call.functionName, args: packArgs(call.args), value: call.value?.toString(), account: address } } : {}),
+        });
         return await finish(id, label, hash, project);
       } catch (e) {
         let detail = explain(e, amount, noReason);
@@ -298,7 +365,7 @@ export function TxProvider({ chain, children }: { chain: Chain; children: ReactN
     [address, client, sendOne, show],
   );
 
-  const note = useCallback<Note>((label, detail, failed, toast) => show(toast ?? newToast(), label, failed ? 'failed' : 'confirmed', { detail }), [show]);
+  const note = useCallback<Note>((label, detail, failed, toast, keep) => show(toast ?? newToast(), label, failed ? 'failed' : 'confirmed', { detail, keep }), [show]);
 
   return (
     <TxContext.Provider value={{ send, note }}>
@@ -339,7 +406,7 @@ const STATUS_TEXT: Record<Exclude<Toast['status'], 'switch'>, string> = {
 function TxToast({ toast, chain, onClose }: { toast: Toast; chain: Chain; onClose: (id: number) => void }) {
   // Confirmations clear themselves; failures and Safe notices stay until closed.
   useEffect(() => {
-    if (toast.status !== 'confirmed') return;
+    if (toast.status !== 'confirmed' || toast.keep) return;
     const t = setTimeout(() => onClose(toast.id), 8000);
     return () => clearTimeout(t);
   }, [toast, onClose]);

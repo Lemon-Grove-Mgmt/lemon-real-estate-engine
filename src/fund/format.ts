@@ -15,19 +15,36 @@ export function formatAmount(value: bigint, decimals: number, dp = 2): string {
 }
 
 /**
- * What was typed, as digits with a decimal point, or null when it can't be
- * read safely. A comma is a thousands separator only in groups of three
- * ("10,000.50"); otherwise it's the decimal comma most of the world types,
- * and the only one a phone's keypad offers there ("10000,50", "10.000,50").
- * Stripping every comma would read "10000,50" as 1,000,050. A group never
- * starts with 0, so "0,125" is a decimal and not 125.
+ * What was typed in an amount field, shown the way amounts are written on
+ * these pages: digits, commas between thousands, a period before decimals.
+ * The commas are put where they belong whatever was typed ("10500",
+ * "10,500" and "1,05,00" all show as "10,500"; "1000,500" as "1,000,500"),
+ * so the field always reads as the number that will be sent. A comma is
+ * never a decimal: only a period is. Anything else typed or pasted (spaces,
+ * a currency sign, a second period) is dropped.
  */
-function plainNumber(typed: string): string | null {
-  if (!typed.includes(',')) return /^\d*\.?\d*$/.test(typed) ? typed : null;
-  if (/^[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(typed)) return typed.replace(/,/g, '');
-  if (/^[1-9]\d{0,2}(\.\d{3})+,\d*$/.test(typed)) return typed.replace(/\./g, '').replace(',', '.');
-  if (/^\d*,\d*$/.test(typed)) return typed.replace(',', '.');
-  return null;
+export function groupAmount(typed: string): string {
+  const [int, ...rest] = typed.replace(/[^\d.]/g, '').split('.');
+  const whole = int.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+$)/g, ',');
+  return rest.length ? `${whole || '0'}.${rest.join('')}` : whole;
+}
+
+/**
+ * For an amount input's onChange: the field's text with its commas put right
+ * (groupAmount), and the caret kept after the same digit it was after, so
+ * typing or deleting in the middle of a number doesn't jump to the end.
+ */
+export function typedAmount(el: HTMLInputElement): string {
+  const next = groupAmount(el.value);
+  const kept = (text: string) => text.replace(/[^\d.]/g, '').length;
+  const before = kept(el.value.slice(0, el.selectionStart ?? el.value.length));
+  let at = 0;
+  for (let seen = 0; at < next.length && seen < before; at++) if (/[\d.]/.test(next[at])) seen++;
+  // After React has written the new text, which puts the caret at the end.
+  requestAnimationFrame(() => {
+    if (document.activeElement === el && el.value === next) el.setSelectionRange(at, at);
+  });
+  return next;
 }
 
 /**
@@ -37,8 +54,9 @@ function plainNumber(typed: string): string | null {
 export function parseAmount(text: string, decimals: number): bigint | null {
   const typed = text.trim();
   if (!typed) return 0n;
-  const clean = plainNumber(typed);
-  if (clean === null || !/\d/.test(clean)) return null;
+  // Commas only group thousands (groupAmount keeps them in place as it's typed).
+  const clean = typed.replace(/,/g, '');
+  if (!/^\d*\.?\d*$/.test(clean) || !/\d/.test(clean)) return null;
   if ((clean.split('.')[1] ?? '').length > decimals) return null;
   try {
     return parseUnits(clean, decimals);
@@ -47,8 +65,8 @@ export function parseAmount(text: string, decimals: number): bigint | null {
   }
 }
 
-/** Token amount → "10000.5", for an input (no separators). */
-export const plainAmount = (v: bigint, decimals: number) => formatAmount(v, decimals, decimals).replace(/,/g, '');
+/** Token amount → "10,000.5" in full, for an amount input. */
+export const fieldAmount = (v: bigint, decimals: number) => formatAmount(v, decimals, decimals);
 
 /** The contracts' rate scale: 1e8 = 100%. */
 export const PCT = 100_000_000n;
