@@ -455,7 +455,7 @@ function ProjectLayout({
                 }
               >
                 {owed > 0n
-                  ? `Investors are owed ${v.amount(owed)} here, but they can't see their investment or its payments on the site: their portfolio only shows projects a listing links to. If a listing was unlinked or removed, link it again.`
+                  ? `Investors are owed ${v.amount(owed)} here. They still see their investment on the portfolio page, but the project has no page of its own on this site, and nobody can invest in it. If a listing was unlinked or removed, link it again.`
                   : "Investors can't find this project on the site until a listing links to it. You can set it up here first."}
               </Callout>
               {linking && editor && <LinkToListing project={listing.project} name={listing.title} editor={editor} />}
