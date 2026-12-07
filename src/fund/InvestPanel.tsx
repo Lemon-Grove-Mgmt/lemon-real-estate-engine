@@ -49,7 +49,7 @@ export default function InvestPanel({ listing, trust, chain, disclosures, portfo
 
   // Tell the site manager why, without showing contract details to visitors.
   useEffect(() => {
-    if (check.data && !check.data.trusted) console.warn(`Investing is off for this listing: ${check.data.reason}.`);
+    if (check.data && !check.data.trusted) console.warn(`Investing is off for this project: ${check.data.reason}.`);
   }, [check.data]);
   useEffect(() => {
     if (link && !canInvest(disclosures)) {
@@ -70,7 +70,7 @@ export default function InvestPanel({ listing, trust, chain, disclosures, portfo
   if (check.data && !check.data.trusted) {
     return (
       <Card chain={chain}>
-        <p className="fp-muted">Investing isn't available for this listing.</p>
+        <p className="fp-muted">Investing isn't available for this project.</p>
       </Card>
     );
   }
