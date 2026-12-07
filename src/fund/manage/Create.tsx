@@ -15,7 +15,7 @@ import { erc20Abi, isAddress, parseEventLogs, toHex, zeroAddress, type Address, 
 import { useAccount, usePublicClient } from 'wagmi';
 import { projectFactoryAbi } from '../abi';
 import { explain } from '../errors';
-import { PCT, formatAmount, formatDuration, formatRate, parseAmount, perYear, shortAddress } from '../format';
+import { PCT, formatAmount, formatDuration, formatRate, parseAmount, perYear, shortAddress, typedAmount } from '../format';
 import { editorEntryUrl, editorNewUrl, projectTitle, rememberCreated, type Editor } from '../projects';
 import { isTrustedOwner, poolAbi, poolFeeOf, same, type Owner, type PoolFee, type Trust } from '../queries';
 import { useSend } from '../tx';
@@ -428,7 +428,7 @@ function CreateForm({ factory, account, owners, chain, onCreated }: { factory: F
         spellCheck={false}
         placeholder={extra.placeholder}
         value={f[key] as string}
-        onChange={(e) => set(key, e.target.value as never)}
+        onChange={(e) => set(key, (extra.decimal ? typedAmount(e.target) : e.target.value) as never)}
         onBlur={leave(key)}
       />
     );

@@ -6,7 +6,7 @@ import { usePublicClient } from 'wagmi';
 import { erc20Abi, parseEventLogs, type Address, type Chain } from 'viem';
 import { projectAbi } from './abi';
 import type { Disclosures } from './disclosures';
-import { CLASS_NAMES, formatAmount, formatDuration, formatTime, parseAmount, plainAmount, ratePercent, shortAddress } from './format';
+import { CLASS_NAMES, formatAmount, formatDuration, formatTime, parseAmount, fieldAmount, ratePercent, shortAddress, typedAmount } from './format';
 import { useRefreshProject, type ProjectData, type useWallet } from './queries';
 import { Rich, RichLine } from './Rich';
 import { newToast, useSend, useTxNote } from './tx';
@@ -25,6 +25,40 @@ interface Props {
   /** No deposit from this wallet in this project yet: show the risk summary and acknowledgments. */
   first: boolean;
   disclosures: Disclosures;
+}
+
+/**
+ * An allowance the wallet gave this project and no investment used (the
+ * investment was refused or cancelled after the approval, or the raise filled
+ * first). Nothing can take it but an investment from this wallet, and the
+ * next one uses it; this says it's there and offers to remove it.
+ */
+export function LeftoverAllowance({ project, token, allowance }: { project: Address; token: Props['token']; allowance: bigint }) {
+  const send = useSend();
+  const [busy, setBusy] = useState(false);
+  if (allowance === 0n) return null;
+  return (
+    <p className="fp-sub fp-leftover">
+      This wallet still allows this project to take up to {formatAmount(allowance, token.decimals)} {token.symbol}, from an approval no investment used. Only an investment from this wallet can use it.{' '}
+      <button
+        type="button"
+        className="fp-linkbtn"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          try {
+            await send('Remove the allowance', { address: token.address, abi: erc20Abi, functionName: 'approve', args: [project, 0n] }, { project });
+          } catch {
+            // The toast says why.
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        {busy ? 'Waiting for your wallet…' : 'Remove it'}
+      </button>
+    </p>
+  );
 }
 
 export function InvestForm({ project, title, account, chain, token, cycleDuration, data, wallet, first, disclosures }: Props) {
@@ -114,7 +148,7 @@ export function InvestForm({ project, title, account, chain, token, cycleDuratio
         setDone({ id: ev.args.depositId, principal: ev.args.principal, maturity: ev.args.maturity });
         // Someone else invested first: the contract takes only what's left of the raise. That
         // fills it, so this form goes and the toast is where the investor reads it.
-        if (ev.args.principal < fill) note(`Invest ${amount(fill)}`, `Invested ${amount(ev.args.principal)}: that was all that was left in the raise.`, false, toast);
+        if (ev.args.principal < fill) note(`Invest ${amount(fill)}`, `Invested ${amount(ev.args.principal)}, not ${amount(fill)}: that was all that was left in the raise. The rest stays in your wallet.`, false, toast, true);
       }
       setText('');
       setAcked([]);
@@ -158,12 +192,12 @@ export function InvestForm({ project, title, account, chain, token, cycleDuratio
             autoComplete="off"
             placeholder="0"
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => setText(typedAmount(e.target))}
             aria-describedby={`${id}-hint`}
             aria-invalid={Boolean(problem && fill > 0n)}
           />
           <span>{token.symbol}</span>
-          <button type="button" onClick={() => setText(plainAmount(wallet.balance < remaining ? wallet.balance : remaining, token.decimals))}>
+          <button type="button" onClick={() => setText(fieldAmount(wallet.balance < remaining ? wallet.balance : remaining, token.decimals))}>
             Max
           </button>
         </div>
@@ -214,6 +248,7 @@ export function InvestForm({ project, title, account, chain, token, cycleDuratio
           Your wallet asks twice: first to allow the project to take {amount(fill)}, then to invest it.
         </p>
       )}
+      {!busy && <LeftoverAllowance project={project} token={token} allowance={wallet.allowance} />}
     </form>
   );
 }

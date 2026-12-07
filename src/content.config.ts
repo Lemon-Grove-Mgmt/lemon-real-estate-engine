@@ -31,7 +31,7 @@ const general = defineCollection({
         font: z.string().default('Poppins'),
         headingFont: text,
       })
-      .default({}),
+      .prefault({}),
     nav: z.array(link).default([]),
     footer: z
       .object({
@@ -40,7 +40,7 @@ const general = defineCollection({
         links: z.array(link).default([]),
         copyright: text,
       })
-      .default({}),
+      .prefault({}),
   }),
 });
 
@@ -55,14 +55,14 @@ const home = defineCollection({
         imageAlt: text,
         categoriesLabel: text,
       })
-      .default({}),
-    listings: z.object({ heading: text, emptyText: text }).default({}),
+      .prefault({}),
+    listings: z.object({ heading: text, emptyText: text }).prefault({}),
     faq: z
       .object({
         heading: text,
         items: z.array(z.object({ question: text, answer: text })).default([]),
       })
-      .default({}),
+      .prefault({}),
   }),
 });
 
@@ -97,7 +97,7 @@ const listings = defineCollection({
     hidden: z.boolean().optional().default(false),
     // On-chain project for sites with a "fund" block. Not checked here: a bad
     // address shouldn't fail a save, so the page treats it as not linked.
-    investment: z.object({ project: text }).default({}),
+    investment: z.object({ project: text }).prefault({}),
   }),
 });
 

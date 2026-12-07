@@ -6,7 +6,7 @@
 // Everything is visible without a wallet; each action says what it needs,
 // and the contract checks every one.
 import { queryOptions, useQueries } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { BaseError, getAddress, isAddress, type Address, type Chain, type PublicClient } from 'viem';
 import { useAccount, usePublicClient } from 'wagmi';
 import { projectLensAbi } from '../abi';
@@ -65,7 +65,7 @@ function useHash() {
 export default function Manage({ listings, trust, owners, editor, chain }: Props) {
   const hash = useHash();
   const [projectPart, section, investor] = hash.replace(/^#/, '').split('/');
-  const { projects, ixPending, ixError } = useSiteProjects(listings, trust, chain.id);
+  const { projects, ixPending, ixError, unchecked, rechecking, recheck } = useSiteProjects(listings, trust, chain.id);
   const selected = projects.find((l) => l.project.toLowerCase() === projectPart?.toLowerCase());
   // Only this site's projects open: any address would let a link show a stranger's project as one of the site's.
   const unknown = !selected && projectPart && isAddress(projectPart) ? projectPart : null;
@@ -120,9 +120,10 @@ export default function Manage({ listings, trust, owners, editor, chain }: Props
             {unknown} isn't linked from a listing, and the fund indexer doesn't list it as created and owned by this site's trusted owners
             {ixError ? " (the indexer isn't available right now)" : ''}. A project made moments ago shows once the indexer catches up.
           </Empty>
+          {unchecked > 0 && <Unchecked count={unchecked} busy={rechecking} retry={recheck} />}
         </div>
       ) : (
-        <Home listings={projects} trust={trust} ixError={ixError} />
+        <Home listings={projects} trust={trust} ixError={ixError} unchecked={unchecked > 0 && <Unchecked count={unchecked} busy={rechecking} retry={recheck} />} />
       )}
     </div>
   );
@@ -141,7 +142,19 @@ const overdueQuery = (client: PublicClient | undefined, lens: Address, project: 
     },
   });
 
-function Home({ listings, trust, ixError }: { listings: Listing[]; trust: Trust; ixError: Error | null }) {
+/** Projects left off the list because who created them couldn't be read from the chain. */
+function Unchecked({ count, busy, retry }: { count: number; busy: boolean; retry: () => void }) {
+  return (
+    <p className="mg-muted mg-small-text">
+      {count === 1 ? "One project isn't listed" : `${count} projects aren't listed`} because the network didn't answer when this page checked who created {count === 1 ? 'it' : 'them'}.{' '}
+      <button type="button" className="mg-link" disabled={busy} onClick={retry}>
+        {busy ? 'Checking…' : 'Check again'}
+      </button>
+    </p>
+  );
+}
+
+function Home({ listings, trust, ixError, unchecked }: { listings: Listing[]; trust: Trust; ixError: Error | null; unchecked: ReactNode }) {
   const client = usePublicClient();
   const { address } = useAccount();
   const [tab, setTab] = useState<'mine' | 'all'>('mine');
@@ -240,6 +253,7 @@ function Home({ listings, trust, ixError }: { listings: Listing[]; trust: Trust;
         </div>
       )}
       {ixError && <p className="mg-muted mg-small-text">{ixProblem(ixError, 'Projects no listing links to yet')}</p>}
+      {unchecked}
     </div>
   );
 }
@@ -441,7 +455,7 @@ function ProjectLayout({
                 }
               >
                 {owed > 0n
-                  ? `Investors are owed ${v.amount(owed)} here, but they can't see their investment or its payments on the site: their portfolio only shows projects a listing links to. If a listing was unlinked or removed, link it again.`
+                  ? `Investors are owed ${v.amount(owed)} here. They still see their investment on the portfolio page, but the project has no page of its own on this site, and nobody can invest in it. If a listing was unlinked or removed, link it again.`
                   : "Investors can't find this project on the site until a listing links to it. You can set it up here first."}
               </Callout>
               {linking && editor && <LinkToListing project={listing.project} name={listing.title} editor={editor} />}

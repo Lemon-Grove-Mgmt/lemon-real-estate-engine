@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "node scripts/check-cms-config.mjs && astro build",
+    "typecheck": "astro sync && tsc --noEmit",
     "preview": "astro preview",
     "check:cms": "node scripts/check-cms-config.mjs",
     "client": "sh scripts/use-client.sh",
@@ -15,7 +16,7 @@
     "@rainbow-me/rainbowkit": "2.2.11",
     "@sveltia/cms": "0.258.1",
     "@tanstack/react-query": "5.104.4",
-    "astro": "7.4.2",
+    "astro": "7.4.7",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "viem": "2.57.7",
@@ -23,7 +24,16 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "ajv": "^8.20.0"
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "ajv": "^8.20.0",
+    "typescript": "7.0.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "ws@>=8.0.0 <8.21.0": "8.21.0"
+    }
   },
   "packageManager": "pnpm@10.10.0",
   "engines": {

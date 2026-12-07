@@ -136,6 +136,14 @@ export const projectQuery = (client: PublicClient | undefined, lens: Address, pr
 
 /** How many getDeposit calls go in one multicall. */
 const DEPOSIT_BATCH = 250;
+/**
+ * viem splits a multicall into requests of 1,024 bytes of call data unless
+ * told otherwise: about 28 one-argument reads each, so 1,000 deposits took 36
+ * requests every refresh, and the public RPC hosts refuse bursts like that.
+ * This fits one batch of DEPOSIT_BATCH one-argument reads (36 bytes each) in
+ * a single request.
+ */
+const REQUEST_BYTES = DEPOSIT_BATCH * 36;
 
 /**
  * Every deposit record. There's no on-chain list of a wallet's deposits, so
@@ -156,6 +164,7 @@ export const depositsQuery = (client: PublicClient | undefined, project: Address
         batches.push(
           client!.multicall({
             allowFailure: false,
+            batchSize: REQUEST_BYTES,
             contracts: ids.slice(i, i + DEPOSIT_BATCH).map((id) => ({ address: project, abi: projectAbi, functionName: 'getDeposit', args: [id] }) as const),
           }),
         );
@@ -469,6 +478,7 @@ export const classesQuery = (client: PublicClient | undefined, project: Address,
     queryFn: () =>
       client!.multicall({
         allowFailure: false,
+        batchSize: REQUEST_BYTES,
         contracts: wallets.map((w) => ({ address: project, abi: projectAbi, functionName: 'investorClass', args: [w] }) as const),
       }),
   });

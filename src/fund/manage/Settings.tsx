@@ -276,6 +276,10 @@ function Ownership() {
   const [to, setTo] = useState('');
   const pendingMe = !!w.pendingOwner && v.account?.toLowerCase() === w.pendingOwner.toLowerCase();
   const ok = isAddress(to.trim());
+  // The site only shows projects its trusted owners own: an owner outside that list takes the project, and investors' positions, off the site.
+  const hidden = "this project stops showing on this site, and its investors can't see their positions here";
+  const strange = ok && !v.trustsOwner(to.trim());
+  const pendingStrange = !!w.pendingOwner && !v.trustsOwner(w.pendingOwner);
   return (
     <Card title="Ownership" help={H.ownership} subtitle="The owner gives roles. Accepting ownership removes every role the previous owner held.">
       <Kvs>
@@ -306,6 +310,18 @@ function Ownership() {
         <ActionButton
           title="Accept ownership"
           tip={DO.acceptOwnership}
+          confirm={
+            pendingStrange
+              ? {
+                  label: 'Accept anyway',
+                  body: (
+                    <p>
+                      Your wallet isn't one of this site's trusted owners. If you accept now, {hidden}. Ask the site manager to add it first.
+                    </p>
+                  ),
+                }
+              : undefined
+          }
           run={async (ctx) => {
             await ctx.send('Accept ownership', { functionName: 'acceptOwnership' });
             ctx.done('You are now the owner.');
@@ -314,7 +330,13 @@ function Ownership() {
           Accept ownership
         </ActionButton>
       )}
-      <Callout tone="info">Before the new owner accepts, the site manager has to add their wallet to the site's trusted owners, or the project stops showing on this site.</Callout>
+      {pendingStrange ? (
+        <Callout tone="warn" title="The wallet this is offered to isn't one of this site's trusted owners">
+          If it accepts now, {hidden}. Have the site manager add it to the site's trusted owners first, or cancel the offer.
+        </Callout>
+      ) : (
+        <Callout tone="info">Before the new owner accepts, the site manager has to add their wallet to the site's trusted owners, or {hidden}.</Callout>
+      )}
       <div className="mg-inline">
         <Field label="New owner" error={to.trim() && !ok ? "That isn't a wallet address." : undefined}>
           {(id, d) => <input id={id} aria-describedby={d} className="mg-input mg-mono" placeholder="0x…" value={to} onChange={(e) => setTo(e.target.value)} autoComplete="off" spellCheck={false} />}
@@ -333,6 +355,11 @@ function Ownership() {
                 Ownership is offered to <strong className="mg-mono">{to.trim()}</strong>. Nothing changes until that wallet accepts.
               </p>
               <p>When it accepts, your wallet loses the owner role and every other role it holds on this project.</p>
+              {strange && (
+                <Callout tone="warn" title="That wallet isn't one of this site's trusted owners">
+                  If it accepts before the site manager adds it, {hidden}.
+                </Callout>
+              )}
             </>
           }
           run={async (ctx) => {
