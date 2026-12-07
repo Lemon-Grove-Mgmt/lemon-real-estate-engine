@@ -113,6 +113,8 @@ things are set up once for the whole org, not per client:
    ```
 
    `listingsPath` is the URL prefix for listing pages (`/properties/harbor-view-lofts/`).
+   The editor and the site call these **Projects**; "listing" in this guide, in
+   `content/listings` and in the code is the same thing, a project's page.
    Until the custom domain is live, `siteUrl` can be the `*.pages.dev` address.
 
    **Only for a client with on-chain investing**, add a `fund` block. It turns
@@ -362,7 +364,7 @@ their browser, not on our servers.
 | A new project doesn't show on `/manage/` in another browser | The indexer hasn't listed it yet, or the site has no `indexerUrl`. It shows once a listing links to it |
 | A trusted owner's project doesn't show on `/manage/` | It was created by a wallet that isn't a trusted owner (the fund dashboard's operator wallet, say). `/manage/` only finds projects a trusted owner created; link it from a listing instead |
 | A manage page button says the pool's BNB fee can't be priced | The pool's price feed has no BNB price right now, so the fee can't be quoted. Try again later, or ask the Loans team to check the feed |
-| A linked listing says "Investing isn't available for this listing" | The project failed the link check. The browser console says which part: not a fund project on this network, a factory missing from `fund.factories`, or an owner who isn't a trusted owner |
+| A linked listing says "Investing isn't available for this project" | The project failed the link check. The browser console says which part: not a fund project on this network, a factory missing from `fund.factories`, or an owner who isn't a trusted owner |
 
 ## Open items
 

@@ -468,7 +468,7 @@ function CreateForm({ factory, account, owners, chain, onCreated }: { factory: F
     <div className="mg-stack">
       <Card title="Project" help={CREATE_HELP.project}>
         <div className="mg-form">
-          <Field label="Name" hint="Shown on /manage/ until a listing links to the project, and recorded on-chain." error={err('name')}>
+          <Field label="Name" hint="Shown on /manage/ until a project page links to the project, and recorded on-chain." error={err('name')}>
             {(id, d) => input('name', id, d, { placeholder: 'e.g. Maple Court Townhomes' })}
           </Field>
           <Field label="Offering documents link (optional)" hint="Recorded on-chain with the project, e.g. an https or ipfs:// link. Don't put anything private here: anyone can read it.">
@@ -691,7 +691,7 @@ function Created({ project, name, queued, chain, editor }: Made & { chain: Chain
       {/* The one way on from here. A queued project has no page until the Safe's signers approve it. */}
       <Card title="What's next" help={CREATE_HELP.next} subtitle={queued ? 'Once the Safe’s other signers approve it, from the project’s page.' : undefined}>
         <ol className="mg-steps">
-          <li>{editor ? 'Put it on a listing (above). You can also do it later from the project’s page.' : 'Put it on a listing in the editor, so investors can find it.'}</li>
+          <li>{editor ? 'Give it a project page (above). You can also do it later from the project’s page on /manage/.' : 'Give it a project page in the editor, so investors can find it.'}</li>
           <li>Give a wallet the Manager role, under Settings & team. Approving investors needs it.</li>
           <li>Approve investors as their subscription documents come in.</li>
         </ol>
@@ -727,9 +727,9 @@ export function LinkToListing({ project, name, editor }: { project: Address; nam
     );
   };
   return (
-    <Card title="Put it on a listing" help={CREATE_HELP.listing} subtitle="Investors invest from a listing's page. Until one links to this project, only /manage/ shows it.">
+    <Card title="Give it a project page" help={CREATE_HELP.listing} subtitle="Investors invest from the project's page on the site. Until one links to this project, only /manage/ shows it.">
       <div className="mg-form">
-        <Field label="Project address" hint={copied ? 'Copied. Paste it in the editor.' : 'A new listing gets it filled in. An existing one takes it under Investment → Project contract address.'}>
+        <Field label="Project address" hint={copied ? 'Copied. Paste it in the editor.' : 'A new project page gets it filled in. An existing one takes it under Investment → Project contract address.'}>
           {(id, d) => (
             <div className="mg-inline">
               <input id={id} aria-describedby={d} className="mg-input mg-mono" readOnly value={project} onFocus={(e) => e.target.select()} />
@@ -740,18 +740,18 @@ export function LinkToListing({ project, name, editor }: { project: Address; nam
           )}
         </Field>
         <ol className="mg-steps">
-          <li>New listing in the editor starts one with this project's name and address filled in.</li>
-          <li>Or open an existing listing: the address is copied as it opens. Paste it under Investment → Project contract address.</li>
-          <li>Add photos and text, then publish. The investment panel appears on the listing once the site has rebuilt, about two minutes later.</li>
+          <li>New project page in the editor starts one with this project's name and address filled in.</li>
+          <li>Or open an existing project page: the address is copied as it opens. Paste it under Investment → Project contract address.</li>
+          <li>Add photos and text, then publish. The investment panel appears on the page once the site has rebuilt, about two minutes later.</li>
         </ol>
         <div className="mg-row-wrap">
           <a className="mg-btn" href={editorNewUrl(editor, { title: name.trim(), 'investment.project': project })} target="_blank" rel="noopener">
-            New listing in the editor
+            New project page in the editor
           </a>
           {editor.listings.length > 0 && (
             <span className="mg-row-wrap">
               <label className="mg-sr" htmlFor={pickId}>
-                Existing listing
+                Existing project page
               </label>
               <select id={pickId} className="mg-input mg-narrow" value={slug} onChange={(e) => setSlug(e.target.value)}>
                 {editor.listings.map((l) => (
@@ -761,7 +761,7 @@ export function LinkToListing({ project, name, editor }: { project: Address; nam
                 ))}
               </select>
               <a className="mg-btn mg-quiet" href={editorEntryUrl(editor, slug)} target="_blank" rel="noopener" onClick={copy}>
-                Open that listing
+                Open that page
               </a>
             </span>
           )}

@@ -122,7 +122,7 @@ Cloudflare.
 | `content/settings/general.json` | Name, logo, favicon, colors, fonts, menu, footer | Client |
 | `content/settings/home.json` | Hero, section headings, FAQ | Client |
 | `content/settings/owners.json` | Fund sites only: the trusted owner wallets, whose projects the site shows and who can create projects on `/manage/` | Client, under **Site settings → Project owners** |
-| `content/listings`, `categories`, `pages` | The site's content | Client |
+| `content/listings`, `categories`, `pages` | The site's content. `content/listings` is **Projects** in the editor: the folder, `listingsPath` and the code keep the older name "listing" for a project's page | Client |
 | `public/uploads` | Every image and file | Client (via the CMS media library) |
 
 Environment variables `CMS_REPO`, `SITE_URL` and `CMS_AUTH_URL` override the matching
