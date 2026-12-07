@@ -13,7 +13,7 @@ disclosures. These `{placeholders}` are filled in on the page:
 | Placeholder | Becomes |
 |---|---|
 | `{company}` | The company name in Investor disclosures |
-| `{project}` | The listing's title |
+| `{project}` | The project page's title |
 | `{network}` | The network's name, e.g. "BNB Smart Chain Testnet" |
 | `{wallet}` | The connected wallet, shortened. In "Not approved yet", `{wallet}` on a line of its own is the full address with a copy button |
 | `{class}` | US or International |
@@ -34,7 +34,7 @@ approved text lives in that client's content repo.
 | # | Piece | Where |
 |---|---|---|
 | 1 | Test network banner | Every wallet page, while `chainId` is a testnet. Leave it empty for the standard text below |
-| 2 | Listing notice | Under the invest panel on every linked listing |
+| 2 | Project page notice | Under the invest panel on every linked project page |
 | 3 | Site footer line | The footer notice box (Branding & layout → Footer), on every page |
 | 4 | Not approved yet | Listing, when the connected wallet isn't approved for the project |
 | 5 | Risk summary | Before an investor's first deposit in each project |
@@ -71,7 +71,7 @@ terms where the money moves.
 > **Test network.** This project runs on {network}, a test network.
 > Tokens here have no value and no real investment is made.
 
-## 2. Listing notice
+## 2. Project page notice
 
 > {company} offers interests in {project} only to eligible investors, under its
 > Private Placement Memorandum dated [PPM date]. This page is a summary. It

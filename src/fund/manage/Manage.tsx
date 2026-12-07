@@ -117,7 +117,7 @@ export default function Manage({ listings, trust, owners, editor, chain }: Props
         <div className="mg-card">
           <BackLink />
           <Empty title="Not one of this site's projects" icon="!">
-            {unknown} isn't linked from a listing, and the fund indexer doesn't list it as created and owned by this site's trusted owners
+            {unknown} isn't linked from a project page, and the fund indexer doesn't list it as created and owned by this site's trusted owners
             {ixError ? " (the indexer isn't available right now)" : ''}. A project made moments ago shows once the indexer catches up.
           </Empty>
           {unchecked > 0 && <Unchecked count={unchecked} busy={rechecking} retry={recheck} />}
@@ -252,7 +252,7 @@ function Home({ listings, trust, ixError, unchecked }: { listings: Listing[]; tr
           })}
         </div>
       )}
-      {ixError && <p className="mg-muted mg-small-text">{ixProblem(ixError, 'Projects no listing links to yet')}</p>}
+      {ixError && <p className="mg-muted mg-small-text">{ixProblem(ixError, 'Projects no project page links to yet')}</p>}
       {unchecked}
     </div>
   );
@@ -306,7 +306,7 @@ function ProjectCard({
         <div className="mg-skeleton" />
       )}
       <div className="mg-project-card-foot">
-        {listing.unlisted && <Badge tip={H.unlisted}>Not on a listing</Badge>}
+        {listing.unlisted && <Badge tip={H.unlisted}>No project page</Badge>}
         {(roles ?? []).map((r) => (
           <Badge key={r} tone="brand">
             {r}
@@ -445,18 +445,18 @@ function ProjectLayout({
             <>
               <Callout
                 tone={owed > 0n ? 'warn' : 'info'}
-                title={owed > 0n ? 'Investors are in, and no listing links to this project' : 'Not on a listing yet'}
+                title={owed > 0n ? 'Investors are in, and no project page links to this project' : 'No project page yet'}
                 action={
                   editor && (
-                    <TipButton className="mg-btn mg-quiet mg-small" tip={linking ? 'Hides the steps.' : 'Shows how to link this project to a listing in the editor.'} onClick={() => setLinking(!linking)}>
-                      {linking ? 'Hide' : 'Link to a listing'}
+                    <TipButton className="mg-btn mg-quiet mg-small" tip={linking ? 'Hides the steps.' : 'Shows how to link this project to a project page in the editor.'} onClick={() => setLinking(!linking)}>
+                      {linking ? 'Hide' : 'Link to a project page'}
                     </TipButton>
                   )
                 }
               >
                 {owed > 0n
-                  ? `Investors are owed ${v.amount(owed)} here. They still see their investment on the portfolio page, but the project has no page of its own on this site, and nobody can invest in it. If a listing was unlinked or removed, link it again.`
-                  : "Investors can't find this project on the site until a listing links to it. You can set it up here first."}
+                  ? `Investors are owed ${v.amount(owed)} here. They still see their investment on the portfolio page, but the project has no page of its own on this site, and nobody can invest in it. If its project page was unlinked or removed, link it again.`
+                  : "Investors can't find this project on the site until a project page links to it. You can set it up here first."}
               </Callout>
               {linking && editor && <LinkToListing project={listing.project} name={listing.title} editor={editor} />}
             </>

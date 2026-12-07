@@ -33,7 +33,7 @@ const investingFile = {
     str('company', 'Company name', {
       hint: 'Fills {company} in the text below. Have counsel review every change on this page. Investing stays off until the acknowledgments and the deposit confirmation are filled in.',
     }),
-    txt('listingNotice', 'Listing notice', { hint: `Under the investment panel on every linked listing. Placeholders: {company}, {project}. ${FORMAT_HINT}` }),
+    txt('listingNotice', 'Project page notice', { hint: `Under the investment panel on every project page linked to an on-chain project. Placeholders: {company}, {project}. ${FORMAT_HINT}` }),
     txt('notApproved', 'Not approved yet', {
       hint: `Shown to a connected wallet that isn't approved for the project. Put {wallet} on a line of its own where the address and its copy button go. Leave empty for the standard text. ${FORMAT_HINT}`,
     }),
@@ -61,7 +61,7 @@ const ownersFile = (fallback) => ({
       name: 'owners', label: 'Trusted owner wallets', widget: 'list', required: false,
       summary: '{{fields.name}} {{fields.wallet}}',
       hint:
-        'These wallets can create projects on /manage/, and a project owned by one of them can take investments once a listing links to it. ' +
+        'These wallets can create projects on /manage/, and a project owned by one of them can take investments once a project page links to it. ' +
         'Only add wallets your company controls: the site treats their projects as yours. Changes take effect about two minutes after saving.' +
         (fallback ? ` The site also trusts the ${fallback} set by the site manager; this list adds to them and can't remove them.` : ''),
       fields: [
@@ -106,8 +106,8 @@ export function buildCmsConfig() {
     collections: [
       {
         name: 'listings',
-        label: 'Listings',
-        label_singular: 'Listing',
+        label: 'Projects',
+        label_singular: 'Project',
         icon: 'grid_view',
         folder: 'content/listings',
         extension: 'md',
@@ -128,9 +128,9 @@ export function buildCmsConfig() {
             collection: 'categories', value_field: '{{slug}}', search_fields: ['name'], display_fields: ['name'],
           },
           bool('verified', 'Show verified badge'),
-          txt('summary', 'Short description', { hint: 'Shown on the card and at the top of the listing page' }),
+          txt('summary', 'Short description', { hint: 'Shown on the card and at the top of the project page' }),
           img('image', 'Card image', { hint: 'Square, about 800 × 800' }),
-          img('banner', 'Banner image', { hint: 'Wide image at the top of the listing page, about 1600 × 500. Phones crop the sides slightly, so keep the subject near the middle.' }),
+          img('banner', 'Banner image', { hint: 'Wide image at the top of the project page, about 1600 × 500. Phones crop the sides slightly, so keep the subject near the middle.' }),
           img('logo', 'Logo', { hint: 'Square, about 200 × 200, shown over the banner. Uses the card image if empty.' }),
           str('byline', 'By'),
           { name: 'launchDate', label: 'Launch date', widget: 'datetime', required: false, time_format: false, date_format: 'MMM YYYY' },
@@ -139,10 +139,10 @@ export function buildCmsConfig() {
           {
             name: 'stats', label: 'Key figures', widget: 'list', required: false,
             hint:
-              'Shown as tiles on the listing page. Tick "Show on card" for the ones that appear on the home page card.' +
+              'Shown as tiles on the project page. Tick "Show on card" for the ones that appear on the home page card.' +
               // Typed raise, rate or yield figures drift from the chain and can contradict the per-cycle rates.
               (site.fund
-                ? ' On a listing linked to an on-chain project, leave out amounts raised, interest rates and yields: the investment panel shows them live, per cycle.'
+                ? ' On a page linked to an on-chain project, leave out amounts raised, interest rates and yields: the investment panel shows them live, per cycle.'
                 : ''),
             summary: '{{fields.label}}: {{fields.value}}',
             fields: [str('label', 'Label', { required: true }), str('value', 'Value', { required: true }), bool('onCard', 'Show on card')],
@@ -153,7 +153,7 @@ export function buildCmsConfig() {
                 name: 'investment', label: 'Investment', widget: 'object', required: false, collapsed: true,
                 fields: [
                   str('project', 'Project contract address', {
-                    hint: "Filled in when you start the listing from the project's page on /manage/. Otherwise copy it from there. Leave empty if this listing has no on-chain investment. Once investors are in, don't clear or change it: they would no longer see their investment on the site.",
+                    hint: "Filled in when you start this page from the project's page on /manage/. Otherwise copy it from there. Leave empty if this project has no on-chain investment. Once investors are in, don't clear or change it: they would no longer see their investment on the site.",
                     pattern: ['^0x[0-9a-fA-F]{40}$', 'A contract address: 0x followed by 40 letters and numbers'],
                   }),
                 ],
@@ -222,8 +222,8 @@ export function buildCmsConfig() {
                 ],
               },
               {
-                name: 'listings', label: 'Listings section', widget: 'object',
-                fields: [str('heading', 'Heading'), str('emptyText', 'Text when there are no listings')],
+                name: 'listings', label: 'Projects section', widget: 'object',
+                fields: [str('heading', 'Heading'), str('emptyText', 'Text when there are no projects')],
               },
               {
                 name: 'faq', label: 'Questions section', widget: 'object',

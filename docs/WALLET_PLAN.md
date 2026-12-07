@@ -92,7 +92,7 @@ contract calls only:
    `site.config.json`. The two lists add up.
 
 If any check fails, the listing shows "Investing isn't available for this
-listing" and no wallet actions. The factories are in `site.config.json`,
+project" and no wallet actions. The factories are in `site.config.json`,
 site-manager only. The trusted owners are the client's to edit: whoever can
 publish the site decides which owners it trusts, which is who should.
 
@@ -268,7 +268,7 @@ words ("repayment fund", "pool", "International"). Its project cards show
 **Your projects** (a role or a handover) and **All** of this site's
 projects, never other clients': every project a listing links to, plus every
 project the indexer knows of that a trusted owner created and a trusted owner
-owns (marked **Not on a listing**), plus any created in this browser that the
+owns (marked **No project page**), plus any created in this browser that the
 indexer hasn't listed yet. Each still passes the link check before it shows. Each project has a side navigation with a
 count of things to do: **Overview** (Needs attention, headline figures, where
 the money is, terms, maturities, recent activity) · **Raise** · **Investors**
@@ -666,7 +666,7 @@ builds exactly as before.
    payments, interest cover and the contract link. No wallet needed. It reads
    with multicall: the link check and the project's wiring once per page
    load, the state every 30 seconds. A failed link check shows "Investing
-   isn't available for this listing", and the browser console says which
+   isn't available for this project", and the browser console says which
    check failed. Checked: the v5 sandbox project's numbers match the
    console's reads, each refusal (not a project, untrusted factory, untrusted
    owner) works, desktop and phone (320 px) layouts, a strict TypeScript check
@@ -867,12 +867,12 @@ builds exactly as before.
      project created by another wallet and handed to a trusted owner shows
      once a listing links to it.
    - **Linking from the editor:** after creating, and on any project no
-     listing links to, **Put it on a listing** opens the editor on a new
+     listing links to, **Give it a project page** opens the editor on a new
      listing with the name and Investment → Project contract address filled
      in from the link (Sveltia 0.258.0 and later fill fields inside an
      object, `?investment.project=0x…`; the engine moved from 0.251.0 for
      this on Nov 9). An existing listing can't be filled from a link, so
-     **Open that listing** copies the address for pasting. Nothing new holds
+     **Open that page** copies the address for pasting. Nothing new holds
      GitHub access.
    - **Pool minimum** (Nov 9, Jake's request): the form holds the minimum
      investment to the smallest deposit the project can place in the pool
@@ -910,7 +910,7 @@ team, and each is a small change:
 1. Can any trusted owner create projects, or only a separate "creators"
    list? Built: any trusted owner.
 2. Should `/manage/` show trusted projects no listing links to? Built: yes,
-   marked **Not on a listing**, when a trusted owner created it too.
+   marked **No project page**, when a trusted owner created it too.
 3. Is the client the right owner of the trusted-owner list? Built: yes, with
    `site.config.json` as the fallback. Changed (F-037): the client's list adds
    to `site.config.json`'s, so adding a wallet can't untrust existing projects.
