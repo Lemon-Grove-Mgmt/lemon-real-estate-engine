@@ -24,7 +24,7 @@ export function projectStatus(s: State): { label: string; tone: Tone; note?: str
  * when nothing is active.
  */
 export function paymentHealth(s: State, nextDue: bigint, now: bigint, withTime: boolean): { value: string; sub?: string; tone: Tone } | null {
-  if (s.blockedFrom !== NONE) return { value: `Late since deposit #${s.blockedFrom}`, tone: 'bad' };
+  if (s.blockedFrom !== NONE) return { value: `Late: deposit #${s.blockedFrom} is waiting`, tone: 'bad' };
   if (nextDue === NONE) return null;
   if (nextDue <= now) return { value: 'Due, not yet paid', sub: `Due since ${formatTime(nextDue, withTime)}`, tone: 'warn' };
   return { value: 'Up to date', sub: `Next due ${formatTime(nextDue, withTime)}`, tone: 'ok' };

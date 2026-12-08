@@ -40,31 +40,29 @@ export const FUND_CHAINS = [97, 56];
 
 export const isAddress = (v) => typeof v === 'string' && /^0x[0-9a-fA-F]{40}$/.test(v);
 
-/** Where the client's editor keeps the trusted owners (CMS → Site settings → Project owners). */
-export const OWNERS_FILE = 'content/settings/owners.json';
+/**
+ * A wallet set as an environment variable on the site's Pages project, where
+ * nobody with editor or repo access can change it. A bad one fails the build.
+ */
+function envWallet(name) {
+  const v = (process.env[name] || '').trim();
+  if (!v) return null;
+  if (!isAddress(v)) throw new Error(`${name} must be a wallet address: 0x followed by 40 letters and numbers`);
+  return v;
+}
 
 /**
- * The wallets whose projects this site shows: site.config.json's
- * `fund.trustedOwners` plus the list in the editor's Site settings. The
- * editor's list adds to the site manager's, never replaces it, so a client
- * adding its own wallet can't untrust the existing projects. An editor's save
- * must never fail the build, so a bad address there is left out with a
- * warning (leaving one out can't trust anything more).
+ * The wallet whose projects this site shows, and the only one that creates
+ * them on /manage/: the FUND_OWNER environment variable. One site, one
+ * company, so it's a single wallet. Until a site has the variable set it falls
+ * back to site.config.json's `fund.trustedOwners`.
  */
-function readOwners(fromSiteManager) {
-  const fromEditor = [];
-  const listed = readClientJson(OWNERS_FILE).owners;
-  for (const o of Array.isArray(listed) ? listed : []) {
-    if (!isAddress(o?.wallet)) console.warn(`${OWNERS_FILE}: left out ${JSON.stringify(o?.wallet ?? o)}, which isn't a wallet address`);
-    else if (!fromEditor.some((f) => f.address.toLowerCase() === o.wallet.toLowerCase()))
-      fromEditor.push({ address: o.wallet, name: typeof o.name === 'string' ? o.name.trim() : '' });
-  }
-  const fromManager = fromSiteManager
-    .filter((address) => !fromEditor.some((f) => f.address.toLowerCase() === address.toLowerCase()))
-    .map((address) => ({ address, name: '' }));
-  const owners = [...fromEditor, ...fromManager];
-  if (!owners.length) console.warn(`No trusted owners: add them in the editor (Site settings → Project owners). No project shows until then.`);
-  return owners;
+function readOwners(fromConfig) {
+  const owner = envWallet('FUND_OWNER');
+  if (owner) return [owner];
+  if (fromConfig.length) console.warn(`FUND_OWNER isn't set: using "trustedOwners" from site.config.json. Set FUND_OWNER on the Pages project.`);
+  else console.warn(`FUND_OWNER isn't set: no project shows and none can be created until it is.`);
+  return fromConfig;
 }
 
 /**
@@ -72,7 +70,6 @@ function readOwners(fromSiteManager) {
  * real-estate-fund projects. Missing means no wallet code at all. It's only in
  * site.config.json, so a mistake here is the site manager's: fail the build
  * with a clear message rather than ship a site that trusts the wrong contracts.
- * The trusted owners are the exception: the client can add to them (readOwners).
  */
 function readFundConfig(fund) {
   if (fund == null) return null;
@@ -94,18 +91,19 @@ function readFundConfig(fund) {
   if (fund.indexerUrl != null && !/^(https:\/\/|http:\/\/localhost[:/])/.test(fund.indexerUrl)) {
     fail('indexerUrl must be an https URL');
   }
-  // Optional: the site manager's owners, trusted alongside the editor's list.
+  // Only used until the site has FUND_OWNER set (readOwners).
   if (fund.trustedOwners != null && !(Array.isArray(fund.trustedOwners) && fund.trustedOwners.every(isAddress))) {
     fail('trustedOwners must be a list of 0x addresses');
   }
-  const owners = readOwners(fund.trustedOwners ?? []);
   return {
     chainId: fund.chainId,
     factories: addresses('factories'),
     lens: fund.lens,
-    trustedOwners: owners.map((o) => o.address),
-    /** The trusted owners with the names the editor gave them ('' for none). */
-    owners,
+    trustedOwners: readOwners(fund.trustedOwners ?? []),
+    /** FUND_FEE_WALLET: the management fee wallet of every project created on /manage/; null leaves it to the form. */
+    feeWallet: envWallet('FUND_FEE_WALLET'),
+    /** FUND_COMPANY_WALLET: the company wallet of every project created on /manage/, the same way. */
+    companyWallet: envWallet('FUND_COMPANY_WALLET'),
     walletConnectProjectId: fund.walletConnectProjectId || '',
     indexerUrl: (fund.indexerUrl || '').replace(/\/+$/, ''),
   };

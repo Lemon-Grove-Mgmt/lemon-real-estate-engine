@@ -58,7 +58,7 @@ GitHub Actions only checks the engine and sends the rebuild signal.
 | Build command | `git clone --depth 1 https://github.com/Lemon-Grove-Mgmt/lemon-real-estate-engine.git engine && cd engine && npx -y pnpm@10.10.0 install --frozen-lockfile && CLIENT_DIR=.. npx -y pnpm@10.10.0 build` |
 | Build output directory | `engine/dist` |
 | Root directory | *(empty)* |
-| Environment variable | `NODE_VERSION=24` |
+| Environment variable | `NODE_VERSION=24`; with a `fund` block also `FUND_OWNER`, `FUND_COMPANY_WALLET` and `FUND_FEE_WALLET` |
 | Preview deployments | All branches |
 
 Why it looks like this:
@@ -164,25 +164,37 @@ things are set up once for the whole org, not per client:
 
    A mistake in this block fails the build with a message naming the field.
 
-   **Trusted owners** are the wallets allowed to own this client's projects:
-   a project shows on the site only if its owner is one of them. The client
-   keeps the list in their editor, under **Site settings → Project owners**
-   (`content/settings/owners.json`), so their own admins can add an owner
-   wallet without us. Anyone who can publish the site can change it, so tell
-   the client that adding a wallet there trusts every project it owns on the
-   site's factory. The site also trusts a `"trustedOwners": ["0x…"]` list
-   in this `fund` block: the editor's list adds to it and can't remove from
-   it, so a client adding its own wallet never hides existing projects. Only
-   we can drop a wallet from `trustedOwners`; to hand one to the client's
-   control, add it in the editor, then remove it here.
+   **The owner wallet** is the one wallet that owns this client's projects.
+   It's the `FUND_OWNER` environment variable on the client's Pages project
+   (Settings → Variables and secrets), not anything in the client repo or the
+   editor, so nobody with editor or repo access can change it. A project
+   shows on the site only if that wallet owns it, and only that wallet sees
+   **New project** on `/manage/`, where the Owner is fixed to it. One site,
+   one company: there is no list.
+
+   `FUND_COMPANY_WALLET` and `FUND_FEE_WALLET`, set the same way, are the
+   company wallet (receives development funds) and the management fee wallet
+   of every project created on `/manage/`: the form shows them and they can't
+   be edited there. Without one, the form asks for that wallet and defaults
+   to the connected wallet.
+
+   The client sees all three in the editor under **Site settings → Project
+   owners**, which only displays them.
+
+   A wrong address in any of them fails the build with a message naming the
+   variable. A site with no `FUND_OWNER` yet falls back to a
+   `"trustedOwners": ["0x…"]` list in this `fund` block, with a build
+   warning; set the variable, then remove the list. Changing a variable needs
+   a rebuild (Deployments → Retry).
 
    Role holders manage their projects at `/manage/` on the client's site. It
    isn't in the navigation; a **Manage** link appears in the header once
-   their wallet connects. Trusted owners also create projects there (**New
-   project**), then link each one to a listing from the editor. `/manage/`
-   lists every project a trusted owner created and owns, whether or not a
-   listing links to it yet. When a project's ownership moves, add the new owner to the
-   trusted owners before they accept.
+   their wallet connects. The owner wallet also creates projects there (**New
+   project**), then links each one to a listing from the editor. `/manage/`
+   lists every project the owner wallet created and owns, whether or not a
+   listing links to it yet. When a project's ownership moves, change
+   `FUND_OWNER` to the new owner and rebuild before they accept. The site then
+   follows the new owner, so move every project together.
 
    Then fill in **Site settings → Investor disclosures** in the client's
    editor, with text counsel has reviewed ([SAMPLE_DISCLOSURES.md](SAMPLE_DISCLOSURES.md)
@@ -193,10 +205,6 @@ things are set up once for the whole org, not per client:
    collaborators with **Write** access (repo → Settings → Collaborators →
    Add people). Don't make them org members: every client shares the org, and
    members can see other clients' repos.
-
-   Write access is also control of the site's trusted owners (Site settings →
-   Project owners), so only add people the client trusts to decide which
-   wallets' projects appear on their site.
 
    **Don't add branch protection to `main`**: it blocks saving in "publish
    straight away" mode.
@@ -359,12 +367,12 @@ their browser, not on our servers.
 | Deploy all clients skips a Lemon Grove site | Its build command doesn't clone `github.com/Lemon-Grove-Mgmt/lemon-real-estate-engine.git`, or it has `--branch`. Copy the command from [build settings](#build-settings-every-pages-project) |
 | Deploy all clients: "couldn't start a build" | The `CLOUDFLARE_API_TOKEN` has expired or lost Pages Edit on the Lemon Grove account. Make a new one and update the secret |
 | A linked listing says "Investing opens here once this site's investor disclosures are set up" | Fill in the acknowledgments and the deposit confirmation under Site settings → Investor disclosures |
-| A project disappeared from `/manage/` or its listing after an ownership transfer | The new owner isn't a trusted owner. Add them under Site settings → Project owners in the editor |
-| A trusted owner doesn't see **New project** on `/manage/` | Their wallet isn't in the trusted owners the site was built with. Check Site settings → Project owners and `fund.trustedOwners`, then wait for the rebuild |
+| A project disappeared from `/manage/` or its listing after an ownership transfer | The new owner isn't the site's owner wallet. Set `FUND_OWNER` on the Pages project to the new owner and rebuild |
+| A trusted owner doesn't see **New project** on `/manage/` | Their wallet isn't the owner wallet the site was built with. Check `FUND_OWNER` on the Pages project (or `fund.trustedOwners` on a site without it), then rebuild |
 | A new project doesn't show on `/manage/` in another browser | The indexer hasn't listed it yet, or the site has no `indexerUrl`. It shows once a listing links to it |
-| A trusted owner's project doesn't show on `/manage/` | It was created by a wallet that isn't a trusted owner (the fund dashboard's operator wallet, say). `/manage/` only finds projects a trusted owner created; link it from a listing instead |
+| A trusted owner's project doesn't show on `/manage/` | It was created by a wallet that isn't the owner wallet (the fund dashboard's operator wallet, say). `/manage/` only finds projects the owner wallet created; link it from a listing instead |
 | A manage page button says the pool's BNB fee can't be priced | The pool's price feed has no BNB price right now, so the fee can't be quoted. Try again later, or ask the Loans team to check the feed |
-| A linked listing says "Investing isn't available for this project" | The project failed the link check. The browser console says which part: not a fund project on this network, a factory missing from `fund.factories`, or an owner who isn't a trusted owner |
+| A linked listing says "Investing isn't available for this project" | The project failed the link check. The browser console says which part: not a fund project on this network, a factory missing from `fund.factories`, or an owner who isn't the site's owner wallet |
 
 ## Open items
 

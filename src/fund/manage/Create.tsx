@@ -4,7 +4,7 @@
 // checks (ProjectFactory.validateParams), so a bad one shows next to its
 // field, and validateParams itself runs as a preflight before the wallet
 // opens. One check is the site's own: the minimum investment has to reach the
-// pool's minimum (poolFloor). Only the site's trusted owners get the form: a
+// pool's minimum (poolFloor). Only the site's owner wallet gets the form: a
 // project owned by any other wallet would never show on this site. Once it's
 // created, the project is linked to a listing in the editor (LinkToListing),
 // the one place site content is written.
@@ -17,7 +17,7 @@ import { projectFactoryAbi } from '../abi';
 import { explain } from '../errors';
 import { PCT, formatAmount, formatDuration, formatRate, parseAmount, perYear, shortAddress, typedAmount } from '../format';
 import { editorEntryUrl, editorNewUrl, projectTitle, rememberCreated, type Editor } from '../projects';
-import { isTrustedOwner, poolAbi, poolFeeOf, same, type Owner, type PoolFee, type Trust } from '../queries';
+import { isTrustedOwner, poolAbi, poolFeeOf, same, type PoolFee, type Trust } from '../queries';
 import { useSend } from '../tx';
 import { CREATE_HELP, DO } from './help';
 import { useTip } from './Tip';
@@ -187,7 +187,7 @@ function seconds(text: string, unit: Unit, cycle: bigint): bigint | null {
 }
 
 /** Every term checked as validateParams checks it: the parameters, or why each field is wrong. */
-function check(f: Form, factory: Factory, account: Address | undefined, owners: Owner[]) {
+function check(f: Form, factory: Factory, account: Address | undefined, owners: readonly Address[]) {
   const errors: Partial<Record<keyof Form, string>> = {};
   const amount = (key: 'valuation' | 'raiseCap' | 'minDeposit') => {
     const v = parseAmount(f[key], factory.token.decimals);
@@ -250,7 +250,7 @@ function check(f: Form, factory: Factory, account: Address | undefined, owners: 
   if (!factory.tiers.principal.some((t) => t.duration === principalLock)) errors.principalLock = 'Choose one of the periods the pool offers.';
   const lemxLock = BigInt(f.lemxLock || 0);
   if (!factory.tiers.lemx.some((t) => t.duration === lemxLock)) errors.lemxLock = 'Choose one of the periods the pool offers.';
-  const owner = owners.find((o) => same(o.address, f.owner))?.address;
+  const owner = owners.find((o) => same(o, f.owner));
   if (!owner) errors.owner = "Choose one of this site's trusted owners.";
   const companyWallet = wallet('company');
   const mgmtFeeWallet = wallet('fee');
@@ -288,7 +288,7 @@ interface Made {
   queued: boolean;
 }
 
-export function CreateProject({ trust, owners, editor, chain }: { trust: Trust; owners: Owner[]; editor: Editor | null; chain: Chain }) {
+export function CreateProject({ trust, companyWallet, feeWallet, editor, chain }: { trust: Trust; companyWallet: Address | null; feeWallet: Address | null; editor: Editor | null; chain: Chain }) {
   const client = usePublicClient();
   const { address } = useAccount();
   const { openConnectModal } = useConnectModal();
@@ -301,8 +301,8 @@ export function CreateProject({ trust, owners, editor, chain }: { trust: Trust; 
   else if (!address)
     body = (
       <div className="mg-card">
-        <Empty title="Connect a trusted owner's wallet">
-          Projects are created by one of this site's trusted owners.{' '}
+        <Empty title="Connect the owner wallet">
+          Projects are created by this site's owner wallet.{' '}
           <button type="button" className="mg-link" onClick={() => openConnectModal?.()}>
             Connect a wallet
           </button>
@@ -314,7 +314,7 @@ export function CreateProject({ trust, owners, editor, chain }: { trust: Trust; 
     body = (
       <div className="mg-card">
         <Empty title="This wallet can't create projects here" icon="!">
-          Only this site's trusted owners can, because a project owned by any other wallet wouldn't show on the site. Someone who can publish the site can add this wallet ({shortAddress(address)}) under Site settings → Project owners in the editor. It applies once the site has rebuilt.
+          Only this site's owner wallet can, because a project owned by any other wallet wouldn't show on the site. This wallet ({shortAddress(address)}) isn't it. The owner wallet is set by the site manager.
         </Empty>
       </div>
     );
@@ -327,7 +327,7 @@ export function CreateProject({ trust, owners, editor, chain }: { trust: Trust; 
       </div>
     );
   else if (!factory.data) body = <Skeleton tall />;
-  else body = <CreateForm factory={factory.data} account={address} owners={owners} chain={chain} onCreated={setCreated} />;
+  else body = <CreateForm factory={factory.data} account={address} owners={trust.trustedOwners} companyWallet={companyWallet} feeWallet={feeWallet} chain={chain} onCreated={setCreated} />;
 
   return (
     <div className="mg-project">
@@ -335,20 +335,23 @@ export function CreateProject({ trust, owners, editor, chain }: { trust: Trust; 
       <div className="mg-project-head">
         <h2>New project</h2>
       </div>
-      <p className="mg-muted">Creates the project's contract on {chain.name}, owned by one of this site's trusted owners. Its terms are fixed once it's created.</p>
+      <p className="mg-muted">Creates the project's contract on {chain.name}, owned by this site's owner wallet. Its terms are fixed once it's created.</p>
       {body}
     </div>
   );
 }
 
-function CreateForm({ factory, account, owners, chain, onCreated }: { factory: Factory; account: Address; owners: Owner[]; chain: Chain; onCreated: (c: Made) => void }) {
+function CreateForm({ factory, account, owners, companyWallet, feeWallet, chain, onCreated }: { factory: Factory; account: Address; owners: readonly Address[]; companyWallet: Address | null; feeWallet: Address | null; chain: Chain; onCreated: (c: Made) => void }) {
   const client = usePublicClient();
   const queryClient = useQueryClient();
   const send = useSend();
   const [f, setF] = useState<Form>(() => ({
     ...BLANK,
     // The owner list's own spelling, so the select shows it.
-    owner: owners.find((o) => same(o.address, account))?.address ?? '',
+    owner: owners.find((o) => same(o, account)) ?? '',
+    // The site's company and fee wallets (FUND_COMPANY_WALLET, FUND_FEE_WALLET), when it has them: fixed below.
+    company: companyWallet ?? '',
+    fee: feeWallet ?? '',
     principalLock: String(factory.tiers.principal[0]?.duration ?? ''),
     lemxLock: String(factory.tiers.lemx[0]?.duration ?? ''),
   }));
@@ -550,23 +553,40 @@ function CreateForm({ factory, account, owners, chain, onCreated }: { factory: F
 
       <Card title="Wallets" help={CREATE_HELP.wallets}>
         <div className="mg-form">
-          <Field label="Owner" hint="Gets the Owner and Admin roles and gives out the others, such as Manager. Only this site's trusted owners are listed." error={err('owner')}>
-            {(id, d) => (
-              <select id={id} aria-describedby={d} className="mg-input" value={f.owner} onChange={(e) => set('owner', e.target.value)}>
-                {owners.map((o) => (
-                  <option key={o.address} value={o.address}>
-                    {[o.name, same(o.address, account) ? 'your wallet' : ''].filter(Boolean).join(', ') || shortAddress(o.address)} · {o.address}
-                  </option>
-                ))}
-              </select>
-            )}
+          <Field
+            label="Owner"
+            hint={`Gets the Owner and Admin roles and gives out the others, such as Manager. ${owners.length > 1 ? "Only this site's trusted owners are listed." : "Always this site's owner wallet."}`}
+            error={err('owner')}
+          >
+            {(id, d) =>
+              // One owner per site (FUND_OWNER). A site still on site.config.json's list may have several.
+              owners.length > 1 ? (
+                <select id={id} aria-describedby={d} className="mg-input" value={f.owner} onChange={(e) => set('owner', e.target.value)}>
+                  {owners.map((o) => (
+                    <option key={o} value={o}>
+                      {same(o, account) ? 'your wallet' : shortAddress(o)} · {o}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input id={id} aria-describedby={d} className="mg-input mg-mono" readOnly value={f.owner} />
+              )
+            }
           </Field>
           <div className="mg-form-row">
-            <Field label="Company wallet" hint="Receives development funds. Empty: your wallet." error={err('company')}>
-              {(id, d) => input('company', id, d, { placeholder: account, mono: true })}
+            <Field
+              label="Company wallet"
+              hint={companyWallet ? "Receives development funds. Always this site's company wallet." : 'Receives development funds. Empty: your wallet.'}
+              error={err('company')}
+            >
+              {(id, d) => (companyWallet ? <input id={id} aria-describedby={d} className="mg-input mg-mono" readOnly value={companyWallet} /> : input('company', id, d, { placeholder: account, mono: true }))}
             </Field>
-            <Field label="Management fee wallet" hint="Receives the management fee every cycle. Empty: your wallet." error={err('fee')}>
-              {(id, d) => input('fee', id, d, { placeholder: account, mono: true })}
+            <Field
+              label="Management fee wallet"
+              hint={feeWallet ? "Receives the management fee every cycle. Always this site's management fee wallet." : 'Receives the management fee every cycle. Empty: your wallet.'}
+              error={err('fee')}
+            >
+              {(id, d) => (feeWallet ? <input id={id} aria-describedby={d} className="mg-input mg-mono" readOnly value={feeWallet} /> : input('fee', id, d, { placeholder: account, mono: true }))}
             </Field>
           </div>
         </div>

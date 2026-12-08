@@ -33,8 +33,9 @@ const props = {
   appIcon: s.favicon || s.logo,
   accent: s.theme.accent,
   trust: { factories: fund.factories, lens: fund.lens, trustedOwners: fund.trustedOwners },
-  // Names for choosing a new project's owner, on /manage/ only.
-  owners: manage ? fund.owners : [],
+  // The management fee wallet of new projects, on /manage/ only.
+  companyWallet: manage ? fund.companyWallet : null,
+  feeWallet: manage ? fund.feeWallet : null,
   disclosures,
   portfolioUrl: '/portfolio/',
   sites,

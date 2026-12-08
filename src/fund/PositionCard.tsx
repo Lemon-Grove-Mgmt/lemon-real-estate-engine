@@ -102,7 +102,7 @@ export function PositionCard({ p, ctx }: { p: Position; ctx: PositionContext }) 
           </button>
           {!affordable ? (
             <p className="fp-muted">
-              Payments go oldest first, and the interest reserve can't cover every payment up to yours yet ({amount(plan.needed)} needed,{' '}
+              Payments go oldest first, and the project's interest reserve and earnings can't cover every payment up to yours yet ({amount(plan.needed)} needed,{' '}
               {amount(plan.available)} available).
             </p>
           ) : (

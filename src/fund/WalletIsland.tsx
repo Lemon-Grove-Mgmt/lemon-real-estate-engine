@@ -6,7 +6,7 @@
 import '@rainbow-me/rainbowkit/styles.css';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { Chain } from 'viem';
+import type { Address, Chain } from 'viem';
 import { ConnectButton, RainbowKitProvider, connectorsForWallets, lightTheme } from '@rainbow-me/rainbowkit';
 import { injectedWallet, metaMaskWallet, rainbowWallet, safeWallet, walletConnectWallet } from '@rainbow-me/rainbowkit/wallets';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -17,7 +17,7 @@ import InvestPanel from './InvestPanel';
 import { ManageLink } from './ManageLink';
 import { IndexerContext } from './manage/ix';
 import type { Editor } from './projects';
-import type { Listing, Owner, Trust } from './queries';
+import type { Listing, Trust } from './queries';
 import { buildTransport } from './transport';
 import { TxProvider } from './tx';
 import { useMedia } from './ui';
@@ -35,8 +35,9 @@ export interface WalletProps {
   appIcon: string;
   accent: string;
   trust: Trust;
-  /** The trusted owners with their names, for choosing a new project's owner (on /manage/ only). */
-  owners: Owner[];
+  /** The site's management fee wallet (FUND_FEE_WALLET), for new projects (on /manage/ only). */
+  companyWallet: Address | null;
+  feeWallet: Address | null;
   disclosures: Disclosures | null;
   portfolioUrl: string;
   /** Every listing on this site linked to a project. */
@@ -153,7 +154,7 @@ function ManagePortal({ chain, props }: { chain: Chain; props: WalletProps }) {
   return target
     ? createPortal(
         <Suspense fallback={null}>
-          <Manage listings={props.sites} trust={props.trust} owners={props.owners} editor={props.editor} chain={chain} />
+          <Manage listings={props.sites} trust={props.trust} companyWallet={props.companyWallet} feeWallet={props.feeWallet} editor={props.editor} chain={chain} />
         </Suspense>,
         target,
       )
