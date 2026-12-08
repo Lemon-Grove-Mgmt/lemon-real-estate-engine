@@ -100,8 +100,8 @@ function readFundConfig(fund) {
     factories: addresses('factories'),
     lens: fund.lens,
     trustedOwners: readOwners(fund.trustedOwners ?? []),
-    /** FUND_FEE_WALLET: the management fee wallet of every project created on /manage/; null leaves it to the form. */
-    feeWallet: envWallet('FUND_FEE_WALLET'),
+    /** FUND_MANAGEMENT_FEE_WALLET: the management fee wallet of every project created on /manage/; null leaves it to the form. */
+    feeWallet: envWallet('FUND_MANAGEMENT_FEE_WALLET'),
     /** FUND_COMPANY_WALLET: the company wallet of every project created on /manage/, the same way. */
     companyWallet: envWallet('FUND_COMPANY_WALLET'),
     walletConnectProjectId: fund.walletConnectProjectId || '',
