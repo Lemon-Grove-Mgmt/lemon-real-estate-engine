@@ -35,7 +35,7 @@ export interface WalletProps {
   appIcon: string;
   accent: string;
   trust: Trust;
-  /** The site's management fee wallet (FUND_FEE_WALLET), for new projects (on /manage/ only). */
+  /** The site's management fee wallet (FUND_MANAGEMENT_FEE_WALLET), for new projects (on /manage/ only). */
   companyWallet: Address | null;
   feeWallet: Address | null;
   disclosures: Disclosures | null;

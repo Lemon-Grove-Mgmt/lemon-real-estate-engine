@@ -349,7 +349,7 @@ function CreateForm({ factory, account, owners, companyWallet, feeWallet, chain,
     ...BLANK,
     // The owner list's own spelling, so the select shows it.
     owner: owners.find((o) => same(o, account)) ?? '',
-    // The site's company and fee wallets (FUND_COMPANY_WALLET, FUND_FEE_WALLET), when it has them: fixed below.
+    // The site's company and fee wallets (FUND_COMPANY_WALLET, FUND_MANAGEMENT_FEE_WALLET), when it has them: fixed below.
     company: companyWallet ?? '',
     fee: feeWallet ?? '',
     principalLock: String(factory.tiers.principal[0]?.duration ?? ''),
