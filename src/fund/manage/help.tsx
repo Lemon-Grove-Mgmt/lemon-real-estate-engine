@@ -90,7 +90,7 @@ export const H = {
 
   // Investor detail
   investorDeposits: 'Each of this investor’s deposits, read live from the chain: its rate, cycles paid, when the next payment falls due, and its maturity.',
-  renewal: 'Renewing extends a deposit once, by the renewal term, starting from the later of its maturity and now. The Company wallet pays the investor the renewal fee. Its interest has to be paid up first.',
+  renewal: 'Renewing extends a deposit once, by the renewal term, starting from the later of its maturity and now. The wallet that renews needs the Company role and pays the investor the renewal fee from its own balance, not from the project’s company wallet. The deposit’s interest has to be paid up first.',
   history: 'Deposits, interest payments, repayments and renewals for this investor, newest first.',
 
   // Earnings
