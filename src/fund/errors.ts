@@ -10,7 +10,7 @@ const MESSAGES: Record<string, (a: Args, f: (v: unknown) => string) => string> =
   AddressZero: () => 'An address is missing.',
   AlreadyRenewed: () => 'This deposit has already been renewed.',
   AlreadyRepaid: () => 'This deposit has already been repaid.',
-  BelowLpMinimum: () => "There isn't enough principal waiting to place in the pool yet.",
+  BelowLpMinimum: () => "There isn't enough waiting to place in the pool yet: the pool has a minimum.",
   BelowMinimumDeposit: () => 'This is below the minimum investment.',
   CompoundInFlight: () => 'A LEMX purchase is already in progress.',
   CompoundNotFinished: () => "The LEMX purchase hasn't finished yet.",

@@ -14,7 +14,7 @@ import { usePublicClient } from 'wagmi';
 import { projectAbi, projectFactoryAbi, projectLensAbi } from './abi';
 import { ROLES, ROLE_ID, type Role } from './roles';
 
-/** The site's trusted factories, lens and owners (site.config.json "fund"). */
+/** The site's trusted factories and lens (site.config.json "fund") and its owner wallet (FUND_OWNER). */
 export interface Trust {
   factories: readonly Address[];
   lens: Address;
@@ -31,12 +31,6 @@ export interface Listing {
   unlisted?: boolean;
   /** The listing's name in the editor, for "Edit project page". None for an unlisted project. */
   slug?: string;
-}
-
-/** A trusted owner (editor → Site settings → Project owners) and what the editor calls it. */
-export interface Owner {
-  address: Address;
-  name: string;
 }
 
 /** A listing in the editor with no project yet, for linking one. */
@@ -98,7 +92,7 @@ export const linkQuery = (client: PublicClient | undefined, trust: Trust, projec
         return { trusted: false, reason: `factory ${factory.result} doesn't list it as one of its projects` };
       }
       if (!trustedOwners.some((o) => same(o, owner.result))) {
-        return { trusted: false, reason: `its owner ${owner.result} isn't one of this site's trusted owners (editor → Site settings → Project owners)` };
+        return { trusted: false, reason: `its owner ${owner.result} isn't this site's owner wallet (FUND_OWNER on the Pages project)` };
       }
       const [decimals, symbol] = await client!.multicall({
         allowFailure: false,

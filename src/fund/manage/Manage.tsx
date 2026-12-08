@@ -13,7 +13,7 @@ import { projectLensAbi } from '../abi';
 import { duties } from '../duties';
 import { NONE, formatAmount, shortAddress } from '../format';
 import { editorEntryUrl, useSiteProjects, type Editor } from '../projects';
-import { isTrustedOwner, linkQuery, projectQuery, rolesQuery, useWallet, type Listing, type Owner, type ProjectData, type Trust } from '../queries';
+import { isTrustedOwner, linkQuery, projectQuery, rolesQuery, useWallet, type Listing, type ProjectData, type Trust } from '../queries';
 import { useChainNow } from '../ui';
 import { Activity } from './Activity';
 import { CreateProject, LinkToListing } from './Create';
@@ -34,7 +34,8 @@ import { DerivedContext, HEALTH_LABEL, ViewContext, derive, healthOf, owedPrinci
 interface Props {
   listings: Listing[];
   trust: Trust;
-  owners: Owner[];
+  companyWallet: Address | null;
+  feeWallet: Address | null;
   editor: Editor | null;
   chain: Chain;
 }
@@ -62,7 +63,7 @@ function useHash() {
   );
 }
 
-export default function Manage({ listings, trust, owners, editor, chain }: Props) {
+export default function Manage({ listings, trust, companyWallet, feeWallet, editor, chain }: Props) {
   const hash = useHash();
   const [projectPart, section, investor] = hash.replace(/^#/, '').split('/');
   const { projects, ixPending, ixError, unchecked, rechecking, recheck } = useSiteProjects(listings, trust, chain.id);
@@ -100,7 +101,7 @@ export default function Manage({ listings, trust, owners, editor, chain }: Props
   return (
     <div ref={top} className="mg">
       {projectPart === 'new' ? (
-        <CreateProject trust={trust} owners={owners} editor={editor} chain={chain} />
+        <CreateProject trust={trust} companyWallet={companyWallet} feeWallet={feeWallet} editor={editor} chain={chain} />
       ) : selected ? (
         <ProjectLayout
           key={selected.project}

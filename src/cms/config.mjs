@@ -3,7 +3,7 @@
 //   site.config.json            repo, branch, siteUrl, authUrl (Jesse-only)
 //   content/settings/publishing.json   publish mode (client can switch it in the CMS)
 // Paths are relative to the client repo root, which is what the CMS commits to.
-import { OWNERS_FILE, readClientConfig, readClientJson } from '../lib/client-dir.mjs';
+import { readClientConfig, readClientJson } from '../lib/client-dir.mjs';
 
 export const PUBLISH_MODES = ['simple', 'preview', 'editorial_workflow'];
 
@@ -48,37 +48,32 @@ const investingFile = {
   ],
 };
 
-// The wallets whose projects the site shows, for sites with a "fund" block
-// (read at build time by lib/client-dir.mjs). Whoever can publish the site
-// can add owners; they're trusted alongside site.config.json's list.
-const ownersFile = (fallback) => ({
-  name: 'owners',
-  label: 'Project owners',
-  file: OWNERS_FILE,
-  format: 'json',
-  fields: [
-    {
-      name: 'owners', label: 'Trusted owner wallets', widget: 'list', required: false,
-      summary: '{{fields.name}} {{fields.wallet}}',
-      hint:
-        'These wallets can create projects on /manage/, and a project owned by one of them can take investments once a project page links to it. ' +
-        'Only add wallets your company controls: the site treats their projects as yours. Changes take effect about two minutes after saving.' +
-        (fallback ? ` The site also trusts the ${fallback} set by the site manager; this list adds to them and can't remove them.` : ''),
-      fields: [
-        str('wallet', 'Wallet address', { required: true, pattern: ['^0x[0-9a-fA-F]{40}$', 'A wallet address: 0x followed by 40 letters and numbers'] }),
-        str('name', 'Name', { hint: 'Whose wallet this is, e.g. "Acme Holdings Safe". Shown when choosing a project\'s owner.' }),
-      ],
-    },
-  ],
-});
+// The wallets the site was built with, for sites with a "fund" block, shown so
+// the client can check them. They're environment variables on the Pages
+// project (lib/client-dir.mjs), so this page only displays them: each is a
+// computed field, which shows its value whatever the file holds, and the file
+// is read-only, so nothing is ever saved.
+const ownersFile = (fund) => {
+  const shown = (name, label, value) => ({ name, label, widget: 'compute', value: value || 'Not set', required: false });
+  return {
+    name: 'owners',
+    label: 'Project owners',
+    file: 'content/settings/owners.json',
+    format: 'json',
+    readonly: true,
+    fields: [
+      shown('owner', 'Owner wallet: creates this site\'s projects on /manage/ and owns them. Set by the site manager.', fund.trustedOwners.join(', ')),
+      shown('company', 'Company wallet: receives development funds from every new project. Set by the site manager.', fund.companyWallet),
+      shown('fee', 'Management fee wallet: receives the management fee from every new project. Set by the site manager.', fund.feeWallet),
+    ],
+  };
+};
 
 export function buildCmsConfig() {
   const site = readClientConfig();
   const general = readClientJson('content/settings/general.json');
   const publishing = readClientJson('content/settings/publishing.json');
   const mode = PUBLISH_MODES.includes(publishing.mode) ? publishing.mode : 'simple';
-  const fallback = readClientJson('site.config.json').fund?.trustedOwners?.length ?? 0;
-  const fallbackOwners = fallback ? `${fallback} wallet${fallback === 1 ? '' : 's'}` : '';
 
   const backend = { name: 'github', repo: site.repo || 'OWNER/REPO', branch: site.branch };
   if (site.authUrl) backend.base_url = site.authUrl;
@@ -280,7 +275,7 @@ export function buildCmsConfig() {
               },
             ],
           },
-          ...(site.fund ? [investingFile, ownersFile(fallbackOwners)] : []),
+          ...(site.fund ? [investingFile, ownersFile(site.fund)] : []),
         ],
       },
       {

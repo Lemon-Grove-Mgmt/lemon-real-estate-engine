@@ -137,7 +137,7 @@ export function InvestorDetail({ investor }: { investor: Address }) {
           </div>
         )}
         <p className="mg-muted mg-pad">
-          Renewing extends a deposit once, by {formatDuration(v.config.renewalTerm)} from the later of its maturity and now. The Company wallet pays the investor a fee of {formatRate(v.config.renewalFeeRate)} of the principal.
+          Renewing extends a deposit once, by {formatDuration(v.config.renewalTerm)} from the later of its maturity and now. The wallet that renews, which needs the Company role, pays the investor a fee of {formatRate(v.config.renewalFeeRate)} of the principal.
         </p>
       </Card>
 

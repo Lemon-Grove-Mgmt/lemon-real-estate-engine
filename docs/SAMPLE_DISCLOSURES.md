@@ -36,7 +36,7 @@ approved text lives in that client's content repo.
 | 1 | Test network banner | Every wallet page, while `chainId` is a testnet. Leave it empty for the standard text below |
 | 2 | Project page notice | Under the invest panel on every linked project page |
 | 3 | Site footer line | The footer notice box (Branding & layout → Footer), on every page |
-| 4 | Not approved yet | Listing, when the connected wallet isn't approved for the project |
+| 4 | Not approved yet | Project page, when the connected wallet isn't approved for the project |
 | 5 | Risk summary | Before an investor's first deposit in each project |
 | 6 | Acknowledgments | Before an investor's first deposit in each project, all required |
 | 7 | Deposit confirmation | Every deposit, above the confirm button |
@@ -65,6 +65,11 @@ terms where the money moves.
   payments are processed, a position that can never move from the depositing
   wallet, and payments in USDT. Each is covered below. The PPM should say the
   same.
+- **Not covered below: the company can extend a deposit once.** A wallet with
+  the Company role can renew a deposit, moving its maturity out by the
+  project's renewal extension and paying the investor the renewal fee. The
+  investor isn't asked. The project page shows the term but not the extension
+  or the fee, and the sample text doesn't mention either. **[check PPM]**
 
 ## 1. Test network banner
 

@@ -32,10 +32,10 @@ export const FLAG_HELP: Record<string, string> = {
 
 export const H = {
   // Project list and header
-  projects: 'This site’s projects: every project a project page links to, and every project its trusted owners created and own, even before a page links to it. “Your projects” are the ones where your wallet holds a role or has a handover waiting; “All” shows every one.',
+  projects: 'This site’s projects: every project a project page links to, and every project this site’s owner wallet created and owns, even before a page links to it. “Your projects” are the ones where your wallet holds a role or has a handover waiting; “All” shows every one.',
   unlisted: 'No project page links to this project yet, so investors can’t find it or invest in it on the site. /manage/ shows it, and so does the portfolio of anyone already invested. Link it to a project page in the editor.',
   editListing: 'Opens this project’s page in the editor, in a new tab: its text, photos and Key figures. You sign in to the editor with GitHub. The on-chain terms can’t be changed.',
-  newProject: 'Creates a project contract owned by one of this site’s trusted owners. Only they see this button.',
+  newProject: 'Creates a project contract owned by this site’s owner wallet. Only that wallet sees this button.',
   sync: 'Lists and history (the allowlist, payment histories, Activity, role holders) come from the fund indexer and can lag by a few seconds. Balances and actions always read the chain directly.',
   roles: 'What your connected wallet can do here. Buttons that need a role you don’t hold say so instead of sending.',
 
@@ -62,7 +62,7 @@ export const H = {
   reserves: 'Each reserve against its target. Pool earnings and added money fill the interest reserve first, then the management reserve.',
   terms: 'The interest rates each investor type earns per cycle, fixed when the project was created.',
   termsOne: 'The interest rate investors earn per cycle, fixed when the project was created.',
-  maturities: 'The next deposits to reach the end of their term. After maturity a deposit is repaid from the repayment fund, or renewed.',
+  maturities: 'The next deposits to reach the end of their term. A deposit is late once it’s past maturity, until it’s repaid from the repayment fund or renewed. It can be repaid earlier.',
   recent: 'The latest events on the project. All of them are on the Activity page.',
 
   // Raise
@@ -90,7 +90,7 @@ export const H = {
 
   // Investor detail
   investorDeposits: 'Each of this investor’s deposits, read live from the chain: its rate, cycles paid, when the next payment falls due, and its maturity.',
-  renewal: 'Renewing extends a deposit once, by the renewal term, starting from the later of its maturity and now. The Company wallet pays the investor the renewal fee. Its interest has to be paid up first.',
+  renewal: 'Renewing extends a deposit once, by the renewal term, starting from the later of its maturity and now. The wallet that renews needs the Company role and pays the investor the renewal fee from its own balance, not from the project’s company wallet. The deposit’s interest has to be paid up first.',
   history: 'Deposits, interest payments, repayments and renewals for this investor, newest first.',
 
   // Earnings
@@ -102,7 +102,7 @@ export const H = {
   investorPayments: 'Interest and management fees are paid per deposit, oldest first, whenever someone runs Pay investors. Nothing is paid automatically on the due date.',
   reservesCard: 'The interest reserve holds two cycles of interest and the management reserve one cycle of fees, so a slow month doesn’t stop payments. Earnings back them up.',
   addMoney: 'Company money to cover payments. It fills the interest reserve, then the management reserve and any deferred fees; whatever is left becomes earnings.',
-  fundBucket: 'Puts money straight into one part of the project. A reserve above its target passes the extra on into earnings.',
+  fundBucket: 'Puts money straight into one part of the project. The interest reserve above its target passes the extra to the management reserve, and that passes its extra into earnings. Earnings refill a reserve that is below its target.',
   balances: 'How the interest reserve, earnings and repayment fund have moved over time.',
   paymentsFeed: 'Interest and fee payments, deferred fees, pool collections and added money, newest first.',
 
@@ -127,7 +127,7 @@ export const H = {
   team: 'Roles are per project. The owner gives and removes them; anyone can give up their own.',
   checkWallet: 'Without the indexer there’s no list of role holders, so check a wallet’s roles here instead, and remove them or give up your own. It reads the chain.',
   wallets: 'Where money leaves the project. A change takes two steps: an admin proposes a wallet, then the current wallet accepts it.',
-  ownership: 'The owner gives every other role. Handing over takes two steps: the owner offers it, then the new wallet accepts. Accepting removes every role the old owner held.',
+  ownership: 'The owner gives every other role. Handing over takes two steps: the owner offers it, then the new wallet accepts. Accepting removes every role the old owner held and gives the new owner Owner and Admin only. Roles other wallets hold stay.',
   pause: 'Pausing stops new deposits and development withdrawals only. Investor interest, collections and repayments keep running.',
   projectTerms: 'Fixed when the project was created. Projects can’t change their terms.',
 } satisfies Record<string, ReactNode>;
@@ -138,7 +138,7 @@ export const ROLE_HELP = {
   ADMIN_ROLE: 'Stops or resumes deposits, pauses, closes the raise, proposes new payout wallets.',
   MANAGER_ROLE: 'Approves investors, splits earnings, withdraws development funds, buys LEMX.',
   OPERATIONS_ROLE: 'Records deposits made off the site. Its repayment money is recorded as from Operations.',
-  COMPANY_ROLE: 'Renews deposits, paying the investor the renewal fee.',
+  COMPANY_ROLE: 'Renews deposits, paying the investor the renewal fee from its own balance. Not the same as the company wallet, which only receives development funds.',
 } as const;
 
 /** What each button does. */
@@ -152,9 +152,9 @@ export const DO = {
   depositHeldLemx: 'Locks the LEMX collected from a purchase in the pool, once there’s at least the pool’s minimum.',
   requestMaturedPrincipal: 'Asks the pool to return principal whose lock has ended. Claim it once the pool funds the withdrawal.',
   claimLpWithdrawal: 'Collects a funded pool withdrawal into earnings.',
-  acceptOwnership: 'Makes your wallet the project owner. The previous owner loses all their roles.',
-  acceptCompanyWallet: 'Hands the company wallet role to the proposed wallet. Only the current company wallet can accept.',
-  acceptMgmtFeeWallet: 'Hands the management fee wallet role to the proposed wallet. Only the current fee wallet can accept.',
+  acceptOwnership: 'Makes your wallet the project owner, with the Owner and Admin roles. The previous owner loses all their roles.',
+  acceptCompanyWallet: 'Makes the proposed wallet the project’s company wallet. Only the current company wallet can accept.',
+  acceptMgmtFeeWallet: 'Makes the proposed wallet the project’s management fee wallet. Only the current fee wallet can accept.',
 
   approve: 'Adds the wallet to the allowlist with this investor type, so it can invest.',
   saveInvestor: 'Changes this investor’s type (and referrer). Their existing deposits keep their rate.',
@@ -199,7 +199,7 @@ export const CREATE_HELP = {
   raise: 'The raise cap is the most investor principal the project can ever take, counting deposits already repaid. The factory allows at most 80% of the valuation. The minimum investment has to reach the pool’s own minimum, so each deposit can be placed in the pool on its own.',
   rates: 'Interest is paid every cycle on each deposit’s principal, at the rate for the investor’s type, fixed for good when the project is created. The management fee is charged every cycle too; the renewal fee once per renewed deposit.',
   term: 'Each deposit has to be repaid within the term after it’s made. The company can renew a deposit once, adding the renewal extension, for the renewal fee.',
-  pool: 'Raised principal earns in the Loans liquidity pool, locked for the period chosen. The pool shares its earnings by each deposit’s principal times its lock’s weight, so a lock shown at 2× earns twice as much per dollar as the shortest. Earnings set aside for LEMX buy it in slices, at most the slippage below the price feed, and lock it in the pool.',
+  pool: 'Raised principal earns in the Loans liquidity pool, locked for the period chosen. The pool shares its earnings by each deposit’s principal times its lock’s weight, so a lock shown at 2× earns twice as much per dollar as the shortest. Earnings set aside for LEMX buy it in slices, starting at most the slippage below the price feed, and it’s then locked in the pool. A Manager can lower that floor during a purchase, with no limit.',
   wallets: 'The owner gets the Owner and Admin roles and gives out the others, such as Manager, on the project’s Settings & team page. The company wallet receives development funds, the fee wallet the management fee. Each can be handed over later.',
   review: 'The factory checks these terms first (validateParams), so a mistake shows here instead of in your wallet. Creating the project is one transaction from your wallet.',
   create: 'Creates the project’s contract from your wallet. Its terms can’t be changed afterwards.',
