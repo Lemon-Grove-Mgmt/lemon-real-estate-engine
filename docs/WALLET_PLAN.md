@@ -621,7 +621,7 @@ model for investors and operators:
 | interest reserve vs target | Interest cover (cycles), with "Target 2 cycles" |
 | `nextDue` in the future | Interest payments: Up to date, next due {date} |
 | `nextDue` passed | Interest payments: Due, not yet paid |
-| `blockedFrom` set | Interest payments: Late since deposit #{id} |
+| `blockedFrom` set | Interest payments: Late: deposit #{id} is waiting |
 | `payoffPool` | Repayment fund |
 | `payoffNext`, FIFO head | Repay next investor / Your place in line |
 | `netEarnings` | Earnings available to split |
