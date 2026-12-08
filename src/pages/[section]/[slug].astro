@@ -18,6 +18,8 @@ const d = listing.data;
 const { Content } = await render(listing);
 const hasBody = Boolean(listing.body?.trim());
 const launch = formatMonth(d.launchDate);
+// With no link text entered the link shows its own address, not stock wording.
+const linkHost = d.linkUrl.replace(/^(https?:)?\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '');
 // Linked to an on-chain project. The address isn't trusted until it's checked on-chain.
 const onChain = Boolean(config.fund) && isAddress(d.investment.project);
 ---
@@ -60,7 +62,7 @@ const onChain = Boolean(config.fund) && isAddress(d.investment.project);
         {onChain && <FundPanelSlot where="side" title={d.title} />}
         {d.linkUrl && (
           <a class="side-link" href={href(d.linkUrl)} target="_blank" rel="noopener">
-            <span>{d.linkLabel || 'Learn more here'}</span>
+            <span>{d.linkLabel || linkHost}</span>
             <Icon name="arrow-up-right" />
           </a>
         )}
