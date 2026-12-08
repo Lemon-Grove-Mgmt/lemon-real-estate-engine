@@ -15,7 +15,7 @@ const link = z.object({ label: text, url: text });
 const general = defineCollection({
   loader: glob({ pattern: 'general.json', base: base('settings') }),
   schema: z.object({
-    siteName: z.string().default('My Site'),
+    siteName: text,
     description: text,
     logo: text,
     logoHeight: z.number().optional().default(40),

@@ -2,23 +2,23 @@
 import '../styles/global.css';
 import { FundIsland } from '@engine/fund';
 import Icon from '../components/Icon.astro';
-import { getGeneral, getPages, href, isExternal, fontsHref } from '../lib/site';
+import { getGeneral, href, isExternal, fontsHref } from '../lib/site';
 
 interface Props { title?: string; description?: string; image?: string; noindex?: boolean }
 const { title, description, image, noindex } = Astro.props;
 const s = await getGeneral();
 const t = s.theme;
-const pageTitle = title ? `${title} | ${s.siteName}` : s.siteName;
+// Nothing stands in for a site name that hasn't been entered.
+const pageTitle = [title, s.siteName].filter(Boolean).join(' | ');
 const desc = description || s.description;
 const og = image || s.ogImage;
 const ogUrl = og && Astro.site ? new URL(og, Astro.site).href : og;
 const fonts = fontsHref(t.font, t.headingFont);
 const path = Astro.url.pathname;
 
-// Footer links default to every visible page if the client hasn't listed any.
-const footerLinks = s.footer.links.length
-  ? s.footer.links
-  : (await getPages()).filter((p) => p.id !== 'about').map((p) => ({ label: p.data.title, url: `/${p.id}/` }));
+// Only the links the client has listed: a page isn't linked just because it exists.
+const footerLinks = s.footer.links.filter((l) => l.label && l.url);
+const hasNotice = Boolean(s.footer.noticeTitle || s.footer.noticeText);
 
 // Client-entered values go into CSS, so strip anything that could break out of it.
 // Blank values are left out so global.css's defaults apply.
@@ -57,7 +57,7 @@ const year = new Date().getFullYear();
     {noindex && <meta name="robots" content="noindex" />}
     {Astro.site && <link rel="canonical" href={new URL(path, Astro.site).href} />}
     {s.favicon && <link rel="icon" href={s.favicon} />}
-    <meta property="og:title" content={pageTitle} />
+    {pageTitle && <meta property="og:title" content={pageTitle} />}
     {desc && <meta property="og:description" content={desc} />}
     {ogUrl && <meta property="og:image" content={ogUrl} />}
     <meta name="twitter:card" content={ogUrl ? 'summary_large_image' : 'summary'} />
@@ -69,9 +69,11 @@ const year = new Date().getFullYear();
   <body>
     <header class="site-header">
       <div class="container bar">
-        <a class="brand" href="/" aria-label={`${s.siteName} home`}>
-          {s.logo ? <img src={s.logo} alt={s.siteName} /> : <span>{s.siteName}</span>}
-        </a>
+        {(s.logo || s.siteName) ? (
+          <a class="brand" href="/" aria-label={s.siteName ? `${s.siteName} home` : 'Home'}>
+            {s.logo ? <img src={s.logo} alt={s.siteName} /> : <span>{s.siteName}</span>}
+          </a>
+        ) : <span class="brand" />}
         {s.nav.length > 0 && (
           <>
             <button class="menu-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle menu">
@@ -95,9 +97,10 @@ const year = new Date().getFullYear();
       <slot />
     </main>
 
+    {(hasNotice || footerLinks.length > 0 || s.footer.copyright) && (
     <footer class="site-footer">
       <div class="container">
-        {(s.footer.noticeTitle || s.footer.noticeText) && (
+        {hasNotice && (
           <section class="notice">
             {s.footer.noticeTitle && <h2>{s.footer.noticeTitle}</h2>}
             {s.footer.noticeText && <p>{s.footer.noticeText}</p>}
@@ -109,10 +112,13 @@ const year = new Date().getFullYear();
           </ul>
         )}
       </div>
-      <div class="copyright">
-        <div class="container">{s.footer.copyright ? s.footer.copyright.replace('{year}', String(year)) : `© ${year} ${s.siteName}. All rights reserved.`}</div>
-      </div>
+      {s.footer.copyright && (
+        <div class="copyright">
+          <div class="container">{s.footer.copyright.replace('{year}', String(year))}</div>
+        </div>
+      )}
     </footer>
+    )}
 
     <script>
       const btn = document.querySelector<HTMLButtonElement>('.menu-toggle');
