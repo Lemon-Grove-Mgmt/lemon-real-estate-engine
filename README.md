@@ -121,7 +121,7 @@ Cloudflare.
 | `content/settings/publishing.json` | Publish mode: `simple`, `preview` or `editorial_workflow` | Client, under **Publishing** in the CMS |
 | `content/settings/general.json` | Name, logo, favicon, colors, fonts, menu, footer | Client |
 | `content/settings/home.json` | Hero, section headings, FAQ | Client |
-| `FUND_OWNER`, `FUND_COMPANY_WALLET`, `FUND_FEE_WALLET` (Pages environment variables) | Fund sites only: the one wallet whose projects the site shows and that creates projects on `/manage/`, and the company wallet and management fee wallet of the projects it creates. The editor shows them under Site settings → Project owners, read-only | Site manager (not in the CMS or the repo) |
+| `FUND_OWNER`, `FUND_COMPANY_WALLET`, `FUND_MANAGEMENT_FEE_WALLET` (Pages environment variables) | Fund sites only: the one wallet whose projects the site shows and that creates projects on `/manage/`, and the company wallet and management fee wallet of the projects it creates. The editor shows them under Site settings → Project owners, read-only | Site manager (not in the CMS or the repo) |
 | `content/listings`, `categories`, `pages` | The site's content. `content/listings` is **Projects** in the editor: the folder, `listingsPath` and the code keep the older name "listing" for a project's page | Client |
 | `public/uploads` | Every image and file | Client (via the CMS media library) |
 

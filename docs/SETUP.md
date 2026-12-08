@@ -58,7 +58,7 @@ GitHub Actions only checks the engine and sends the rebuild signal.
 | Build command | `git clone --depth 1 https://github.com/Lemon-Grove-Mgmt/lemon-real-estate-engine.git engine && cd engine && npx -y pnpm@10.10.0 install --frozen-lockfile && CLIENT_DIR=.. npx -y pnpm@10.10.0 build` |
 | Build output directory | `engine/dist` |
 | Root directory | *(empty)* |
-| Environment variable | `NODE_VERSION=24`; with a `fund` block also `FUND_OWNER`, `FUND_COMPANY_WALLET` and `FUND_FEE_WALLET` |
+| Environment variable | `NODE_VERSION=24`; with a `fund` block also `FUND_OWNER`, `FUND_COMPANY_WALLET` and `FUND_MANAGEMENT_FEE_WALLET` |
 | Preview deployments | All branches |
 
 Why it looks like this:
@@ -172,7 +172,7 @@ things are set up once for the whole org, not per client:
    **New project** on `/manage/`, where the Owner is fixed to it. One site,
    one company: there is no list.
 
-   `FUND_COMPANY_WALLET` and `FUND_FEE_WALLET`, set the same way, are the
+   `FUND_COMPANY_WALLET` and `FUND_MANAGEMENT_FEE_WALLET`, set the same way, are the
    company wallet (receives development funds) and the management fee wallet
    of every project created on `/manage/`: the form shows them and they can't
    be edited there. Without one, the form asks for that wallet and defaults
