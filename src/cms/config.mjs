@@ -130,7 +130,7 @@ export function buildCmsConfig() {
           str('byline', 'By'),
           { name: 'launchDate', label: 'Launch date', widget: 'datetime', required: false, time_format: false, date_format: 'MMM YYYY' },
           str('linkUrl', 'Website link'),
-          str('linkLabel', 'Website link text', { hint: 'Default: "Learn more here"' }),
+          str('linkLabel', 'Website link text', { hint: 'Shown on the card and on the website link. Leave empty to show the web address on the link and nothing on the card.' }),
           {
             name: 'stats', label: 'Key figures', widget: 'list', required: false,
             hint:
@@ -269,8 +269,8 @@ export function buildCmsConfig() {
                 fields: [
                   str('noticeTitle', 'Notice heading', { hint: 'e.g. "Important disclaimer". Leave empty to hide the notice box.' }),
                   txt('noticeText', 'Notice text'),
-                  linkList('links', 'Footer links', 'Leave empty to list every page'),
-                  str('copyright', 'Copyright line', { hint: '{year} is replaced with the current year' }),
+                  linkList('links', 'Footer links', 'Only the links listed here are shown'),
+                  str('copyright', 'Copyright line', { hint: '{year} is replaced with the current year. Leave empty for no copyright line.' }),
                 ],
               },
             ],
