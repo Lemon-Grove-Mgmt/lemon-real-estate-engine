@@ -20,11 +20,11 @@ const stats = cardStats.length ? cardStats : d.stats.slice(0, 2);
   </div>
   <div>
     <div class="card-head">
-      <h3 class="card-title"><a href={url}>{d.title}</a>{d.verified && <Icon name="verified" />}</h3>
+      <h3 class="card-title"><a href={url} title={d.title}>{d.title}</a>{d.verified && <Icon name="verified" />}</h3>
       {d.linkLabel && <span class="card-more">{d.linkLabel}</span>}
     </div>
   </div>
-  {d.summary && <p class="card-summary">{d.summary}</p>}
+  <p class="card-summary">{d.summary}</p>
   {stats.length > 0 && (
     <dl class="stat-rows">
       {stats.map((s) => <div class="stat-row"><dt>{s.label}</dt><dd>{s.value}</dd></div>)}
