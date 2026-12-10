@@ -199,9 +199,11 @@ button { font: inherit; color: inherit; }
 .side-link:hover { border-color: var(--text); }
 .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 0; }
 .tile { background: var(--text); color: var(--surface); border-radius: 10px; padding: 18px 20px; min-height: 108px; }
-.tile dt { font-size: .7rem; text-transform: uppercase; letter-spacing: .02em; opacity: .9; }
-.tile dd { margin: 6px 0 0; font-size: 1.15rem; font-weight: 700; line-height: 1.2; overflow-wrap: break-word; }
-.tile { padding: 16px; }
+/* The label takes at most two lines and the figure sits at the bottom, so figures
+   in a row line up whether their labels take one line or two. */
+.tile dt { font-size: .7rem; text-transform: uppercase; letter-spacing: .02em; opacity: .9; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tile dd { margin: auto 0 0; padding-top: 6px; font-size: 1.15rem; font-weight: 700; line-height: 1.2; overflow-wrap: break-word; }
+.tile { padding: 16px; display: flex; flex-direction: column; }
 
 @media (max-width: 900px) {
   .detail-grid { grid-template-columns: 1fr; }
