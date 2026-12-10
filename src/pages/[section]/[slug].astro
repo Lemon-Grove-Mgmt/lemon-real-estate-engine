@@ -24,7 +24,8 @@ const linkHost = d.linkUrl.replace(/^(https?:)?\/\//, '').replace(/^www\./, '').
 const onChain = Boolean(config.fund) && isAddress(d.investment.project);
 ---
 <BaseLayout title={d.title} description={d.summary} image={d.banner || d.image}>
-  {onChain && <FundIsland slot="header-end" listing={{ project: d.investment.project, title: d.title, url: listingUrl(listing.id) }} />}
+  {/* Always fill the header slot: left empty, it would take the place of the layout's own wallet button. */}
+  <FundIsland slot="header-end" listing={onChain ? { project: d.investment.project, title: d.title, url: listingUrl(listing.id) } : undefined} />
   {onChain && <FundBanner slot="before-main" />}
   <article class="detail container">
     {d.banner && <div class="banner"><img src={d.banner} alt="" fetchpriority="high" /></div>}
