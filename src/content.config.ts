@@ -28,6 +28,7 @@ const general = defineCollection({
         background: z.string().default('#f9fafb'),
         surface: z.string().default('#ffffff'),
         footer: z.string().default('#111827'),
+        header: text, // empty: the header uses the card background
         font: z.string().default('Poppins'),
         headingFont: text,
       })
