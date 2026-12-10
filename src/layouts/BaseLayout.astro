@@ -44,7 +44,17 @@ const isDark = (c: string) => {
 };
 const dark = isDark(themeVars.bg);
 // html:root outranks the :root defaults in global.css, which Astro links after this tag.
-const themeCss = `html:root{${Object.entries(themeVars).filter(([, v]) => v).map(([k, v]) => `--${k}:${v}`).join(';')}}`;
+const rootCss = `html:root{${Object.entries(themeVars).filter(([, v]) => v).map(([k, v]) => `--${k}:${v}`).join(';')}}`;
+// A header colour of its own: inside the header it stands in for the card
+// background, with text that reads on it, so the menu, its phone drop-down and
+// the Manage link follow without rules of their own. The colours derived from
+// those two are worked out again here, since :root's were fixed from the page's.
+const header = css(t.header);
+const headerText = !header ? '' : isDark(header) ? '#ffffff' : isDark(themeVars.text || '#111827') ? themeVars.text || '#111827' : '#111827';
+const headerCss = header
+  ? `.site-header{--surface:${header};--text:${headerText};--muted:color-mix(in srgb,var(--text) 68%,var(--surface));--border:color-mix(in srgb,var(--text) 10%,var(--surface));color:var(--text)}`
+  : '';
+const themeCss = rootCss + headerCss;
 const year = new Date().getFullYear();
 ---
 <!doctype html>

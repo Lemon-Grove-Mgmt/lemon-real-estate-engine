@@ -259,6 +259,7 @@ export function buildCmsConfig() {
                   color('background', 'Page background', '#f9fafb'),
                   color('surface', 'Card background', '#ffffff'),
                   color('footer', 'Footer background', '#111827'),
+                  { name: 'header', label: 'Header background', widget: 'color', required: false, hint: 'Leave empty to use the card background. Menu text turns light on a dark color.' },
                   str('font', 'Font', { default: 'Poppins', hint: 'Any Google Fonts name, e.g. Poppins, Inter, Lora' }),
                   str('headingFont', 'Heading font', { hint: 'Optional. Leave empty to use the main font.' }),
                 ],
