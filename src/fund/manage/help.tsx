@@ -9,6 +9,7 @@ export const PAGE_HELP: Record<Section, string> = {
   overview: 'What needs doing now, the headline figures, where the money is, and the latest activity.',
   raise: 'How much is raised, placing principal in the pool, the investor allowlist, deposits made off the site, and stopping or closing the raise.',
   investors: 'Every investor, with what they have in, the interest paid to them and what needs attention.',
+  wallets: 'Wallets you hold for investors: create one, approve it, deposit from it, and pay money on from it.',
   earnings: 'The pool account and its earnings, paying investors their interest, and the reserves that protect those payments.',
   surplus: 'Splitting earnings, withdrawing development funds, and buying LEMX with money set aside for it.',
   repayment: 'The line of deposits waiting to be repaid, adding repayment money, and principal coming back from the pool.',

@@ -15,6 +15,7 @@ import { NONE, formatAmount, shortAddress } from '../format';
 import { editorEntryUrl, useSiteProjects, type Editor } from '../projects';
 import { isTrustedOwner, linkQuery, projectQuery, rolesQuery, useWallet, type Listing, type ProjectData, type Trust } from '../queries';
 import { useChainNow } from '../ui';
+import { useOwnedWallets } from '../wallets';
 import { Activity } from './Activity';
 import { CreateProject, LinkToListing } from './Create';
 import { Earnings } from './Earnings';
@@ -26,6 +27,7 @@ import { Raise } from './Raise';
 import { Repayment } from './Repayment';
 import { Settings } from './Settings';
 import { Surplus } from './Surplus';
+import { Wallets } from './Wallets';
 import { FLAG_HELP, H, HEALTH_HELP, PAGE_HELP } from './help';
 import { InfoTip } from './Tip';
 import { Addr, BackLink, Badge, Bar, Callout, Empty, Segmented, Skeleton, TipButton, TipLink, duration, relative, type Tone } from './ui';
@@ -46,6 +48,7 @@ const NAV: { id: Section; label: string; icon: string }[] = [
   { id: 'overview', label: 'Overview', icon: '◎' },
   { id: 'raise', label: 'Raise', icon: '↑' },
   { id: 'investors', label: 'Investors', icon: '◍' },
+  { id: 'wallets', label: 'Investor wallets', icon: '▣' },
   { id: 'earnings', label: 'Earnings & payments', icon: '⇄' },
   { id: 'surplus', label: 'Surplus & development', icon: '◒' },
   { id: 'repayment', label: 'Repayment', icon: '↺' },
@@ -338,6 +341,11 @@ function ProjectLayout({
   const derived = useMemo(() => (state.status === 'ready' ? derive(state.v) : null), [state]);
   const { address } = useAccount();
   const [linking, setLinking] = useState(false);
+  // Investor wallets (Wallets.tsx) are the company's side of things: the page shows for this site's
+  // trusted owners, and for an address that already owns a wallet (one handed over to its investor, say).
+  const owned = useOwnedWallets(trust.walletFactory, address, listing.project);
+  const showWallets = Boolean(trust.walletFactory && address && (isTrustedOwner(trust, address) || (owned.data?.count ?? 0n) > 0n));
+  const nav = NAV.filter((n) => n.id !== 'wallets' || showWallets);
   const back = <BackLink />;
 
   if (state.status === 'untrusted')
@@ -466,7 +474,7 @@ function ProjectLayout({
           <div className="mg-body">
             <nav className="mg-nav" aria-label={`${listing.title} pages`}>
               <ul>
-                {NAV.map((n) => (
+                {nav.map((n) => (
                   <li key={n.id}>
                     <TipLink className="mg-nav-link" place="right" tip={PAGE_HELP[n.id]} href={`#${listing.project}${n.id === 'overview' ? '' : `/${n.id}`}`} current={n.id === section}>
                       <span aria-hidden="true">{n.icon}</span>
@@ -496,6 +504,16 @@ function ProjectLayout({
                   <InvestorDetail investor={investor} />
                 ) : (
                   <Investors />
+                ))}
+              {section === 'wallets' &&
+                (showWallets ? (
+                  <Wallets />
+                ) : (
+                  <div className="mg-card">
+                    <Empty title="Investor wallets are for this site’s owner" icon="!">
+                      {address ? 'The connected address isn’t one of this site’s owners and owns no investor wallet.' : 'Connect the owner’s wallet to see them.'}
+                    </Empty>
+                  </div>
                 ))}
               {section === 'earnings' && <Earnings />}
               {section === 'surplus' && <Surplus />}

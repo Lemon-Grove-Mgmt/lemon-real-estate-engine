@@ -27,7 +27,8 @@ export interface PositionContext {
   now: bigint;
 }
 
-export function PositionCard({ p, ctx }: { p: Position; ctx: PositionContext }) {
+/** `heldInWallet`: the deposit belongs to an investor wallet the connected address owns, so its interest is paid to that wallet. */
+export function PositionCard({ p, ctx, heldInWallet }: { p: Position; ctx: PositionContext; heldInWallet?: boolean }) {
   const send = useSend();
   const client = usePublicClient();
   const [busy, setBusy] = useState(false);
@@ -94,11 +95,11 @@ export function PositionCard({ p, ctx }: { p: Position; ctx: PositionContext }) 
           />
         )}
       </dl>
-      {paid !== null && <p className="fp-ok fp-done">Paid {amount(paid)} to this wallet.</p>}
+      {paid !== null && <p className="fp-ok fp-done">Paid {amount(paid)} to {heldInWallet ? 'the investor wallet' : 'this wallet'}.</p>}
       {plan && (
         <div className="fp-collect">
           <button type="button" className="fp-btn" disabled={!affordable || busy} onClick={collect}>
-            {busy ? 'Collecting…' : 'Collect interest due'}
+            {busy ? 'Collecting…' : heldInWallet ? 'Collect interest to the wallet' : 'Collect interest due'}
           </button>
           {!affordable ? (
             <p className="fp-muted">

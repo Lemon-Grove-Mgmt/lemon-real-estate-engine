@@ -119,6 +119,8 @@ export interface View {
   can: (need: Need | null) => boolean;
   /** Whether this site lists projects a wallet owns (its trusted owners). */
   trustsOwner: (wallet: string) => boolean;
+  /** The site's WalletFactory for investor wallets, if it has one. */
+  walletFactory: Address | null;
 }
 
 export type ViewState = { status: 'loading' } | { status: 'untrusted'; reason: string } | { status: 'error'; error: unknown } | { status: 'ready'; v: View };
@@ -165,6 +167,7 @@ export function useView(listing: Listing, trust: Trust, chain: Chain): ViewState
       chain,
       account,
       trustsOwner: (wallet) => isTrustedOwner(trust, wallet),
+      walletFactory: trust.walletFactory ?? null,
       token,
       cycle: cycleDuration,
       s,
@@ -196,7 +199,7 @@ export const useV = () => useContext(ViewContext);
 export type Health = 'ok' | 'due' | 'attention' | 'late' | 'repaid';
 export const HEALTH_LABEL: Record<Health, string> = { ok: 'On track', due: 'Payments due', attention: 'Needs attention', late: 'Late', repaid: 'Fully repaid' };
 
-export type Section = 'overview' | 'raise' | 'investors' | 'earnings' | 'surplus' | 'repayment' | 'activity' | 'settings';
+export type Section = 'overview' | 'raise' | 'investors' | 'wallets' | 'earnings' | 'surplus' | 'repayment' | 'activity' | 'settings';
 
 /** Actions a task runs in one click (no input needed). */
 export type QuickAction =

@@ -67,7 +67,7 @@ function Segment({ tip, width, color }: { tip: string; width: number; color: str
 
 const ICON = { critical: '!', action: '→', info: 'i' };
 const SEVERITY = { critical: 'Urgent', action: 'To do', info: 'For information' };
-const NAV_NAME: Record<Section, string> = { overview: 'Overview', raise: 'Raise', investors: 'Investors', earnings: 'Earnings & payments', surplus: 'Surplus & development', repayment: 'Repayment', activity: 'Activity', settings: 'Settings & team' };
+const NAV_NAME: Record<Section, string> = { overview: 'Overview', raise: 'Raise', investors: 'Investors', wallets: 'Investor wallets', earnings: 'Earnings & payments', surplus: 'Surplus & development', repayment: 'Repayment', activity: 'Activity', settings: 'Settings & team' };
 export const sectionHref = (project: string, section: Section) => `#${project}${section === 'overview' ? '' : `/${section}`}`;
 
 export function TaskList({ tasks, empty, links = true }: { tasks: Task[]; empty?: string; links?: boolean }) {

@@ -5,12 +5,21 @@ import { isAddress, zeroAddress, type Address } from 'viem';
 import { CLASS_NAMES, formatRate } from '../format';
 import { POOL_PAUSED } from '../errors';
 import { poolTakes } from '../queries';
+import { useOwnedWallets, useWalletLabels } from '../wallets';
 import { feeFor, feeNote } from './actions';
 import { ixProblem, useIxInvestors } from './ix';
 import { DO, H } from './help';
 import { InfoTip } from './Tip';
 import { ActionButton, Addr, AmountInput, Badge, Bar, Callout, Card, ConfirmButton, Empty, Field, Kv, Kvs, Stat, TipButton, checkAmount, notAWallet } from './ui';
 import { dust, useV } from './view';
+
+/** The connected address's investor wallets (wallets.ts), as choices for a wallet field. None on a site without a wallet factory. */
+function useWalletChoices() {
+  const v = useV();
+  const owned = useOwnedWallets(v.walletFactory, v.account, v.listing.project);
+  const { labelOf } = useWalletLabels(v.chain.id, v.walletFactory);
+  return (v.walletFactory ? (owned.data?.wallets ?? []) : []).map((wallet) => ({ wallet, label: labelOf(wallet) }));
+}
 
 export function Raise() {
   const v = useV();
@@ -166,12 +175,26 @@ function InvestorForm({ initial, onDone }: { initial: Editing | null; onDone: ()
   const whoOff = editing ? undefined : notAWallet(v, who);
   const whoOk = isAddress(who.trim()) && !whoOff;
   const refOk = !ref.trim() || isAddress(ref.trim());
+  const mine = useWalletChoices();
   return (
     <div className="mg-subpanel">
       <h3>{editing ? 'Change an investor' : 'Approve an investor'}</h3>
       <div className="mg-form-row">
         <Field label="Wallet" error={whoOff ?? (who.trim() && !whoOk ? "That isn't a wallet address." : undefined)}>
-          {(id, d) => <input id={id} aria-describedby={d} className="mg-input mg-mono" value={who} onChange={(e) => setWho(e.target.value)} placeholder="0x…" disabled={editing} autoComplete="off" spellCheck={false} />}
+          {(id, d) => (
+            <>
+              <input id={id} aria-describedby={d} className="mg-input mg-mono" list={mine.length ? `${id}-mine` : undefined} value={who} onChange={(e) => setWho(e.target.value)} placeholder="0x…" disabled={editing} autoComplete="off" spellCheck={false} />
+              {mine.length > 0 && (
+                <datalist id={`${id}-mine`}>
+                  {mine.map((w) => (
+                    <option key={w.wallet} value={w.wallet}>
+                      {w.label ? `Investor wallet ${w.label}` : 'Investor wallet'}
+                    </option>
+                  ))}
+                </datalist>
+              )}
+            </>
+          )}
         </Field>
         <Field
           label="Investor type"
@@ -253,6 +276,7 @@ function Credited({ open, remaining }: { open: boolean; remaining: bigint }) {
   const amountsOff = !!(cErr || pErr || premiumErr);
   const whoOff = notAWallet(v, who);
   const ok = isAddress(who.trim()) && !whoOff && !!c && !!p && !premiumErr;
+  const mine = useWalletChoices();
   return (
     <Card title="Record a deposit made off the site" help={H.credited} subtitle={`For a wire or other payment: credit the investor's full principal while paying in the ${v.token.symbol} actually received (after fees on the way in).`}>
       {!open && <Callout tone="warn">Deposits aren't accepted right now (the raise is closed, filled, paused or stopped).</Callout>}
@@ -264,11 +288,14 @@ function Credited({ open, remaining }: { open: boolean; remaining: bigint }) {
               <datalist id={`${id}-list`}>
                 {(data ?? [])
                   .filter((i) => i.allowlisted)
-                  .map((i) => (
-                    <option key={i.investor} value={i.investor}>
-                      {CLASS_NAMES[i.class]}
-                    </option>
-                  ))}
+                  .map((i) => {
+                    const own = mine.find((w) => w.wallet.toLowerCase() === i.investor.toLowerCase());
+                    return (
+                      <option key={i.investor} value={i.investor}>
+                        {own ? `${CLASS_NAMES[i.class]} · investor wallet${own.label ? ` ${own.label}` : ''}` : CLASS_NAMES[i.class]}
+                      </option>
+                    );
+                  })}
               </datalist>
             </>
           )}
