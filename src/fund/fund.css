@@ -171,6 +171,9 @@ body:has(.fund-sticky) { padding-bottom: 72px; }
 .fp-portfolio-empty { justify-items: start; }
 .fp-portfolio-empty .fp-btn { width: auto; }
 .fp-wallet-note { overflow-wrap: anywhere; }
+/* Positions held by an investor wallet the connected address owns (Portfolio.tsx). */
+.fp-held { margin-top: 18px; }
+.fp-held > h3 { margin: 0 0 8px; font-size: .85rem; }
 
 
 /* ---------- Header: Manage link ---------- */
@@ -209,6 +212,7 @@ body:has(.fund-sticky) { padding-bottom: 72px; }
 .mg h2, .mg h3 { margin: 0; }
 .mg-muted { color: var(--muted); }
 .mg-small-text { font-size: .8rem; }
+.mg-or { display: grid; gap: 8px; justify-items: start; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
 .mg-num { font-variant-numeric: tabular-nums; }
 .mg-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .88em; }
 .mg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -507,6 +511,7 @@ a.mg-btn { text-decoration: none; }
   position: fixed; z-index: 90; max-width: min(300px, calc(100vw - 16px)); padding: 8px 11px; border-radius: 8px;
   background: var(--text); color: var(--surface); font: 400 .8rem/1.45 var(--font); text-transform: none; letter-spacing: 0; text-align: left;
   box-shadow: 0 8px 24px -8px rgb(0 0 0 / .4); pointer-events: auto;
+  overflow-wrap: anywhere; /* a full address has no spaces: let it break inside the box */
 }
 .mg-tip[hidden] { display: none; }
 .mg-tip strong { font-weight: 700; }

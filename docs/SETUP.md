@@ -128,7 +128,8 @@ things are set up once for the whole org, not per client:
      "factories": ["0x4F0810b75e9703FB44528144A52113bF1f829fCb"],
      "lens": "0x1a6a4698994443De3366216607B5aB8e92E7ec24",
      "walletConnectProjectId": "…",
-     "indexerUrl": "https://…"
+     "indexerUrl": "https://…",
+     "walletFactory": "0x61F3Cc24ee669A89c4CC67c6363F7df63046Db42"
    }
    ```
 
@@ -161,6 +162,32 @@ things are set up once for the whole org, not per client:
    across accounts by its domain alone. Without `indexerUrl`, `/manage/`
    works but says those lists are unavailable, and it only finds projects a
    listing links to or that were created in that browser.
+
+   `walletFactory` is optional: real-estate-fund's WalletFactory, for a
+   company that holds funds for its investors and wants one address for
+   each of them. With it, a project on `/manage/` gets an **Investor
+   wallets** page (create a wallet, approve it, add money, deposit, pay
+   out) and `/portfolio/` shows the positions those wallets hold. The page
+   shows only to the site's trusted owners and to an address that already
+   owns a wallet. Investors who come on their own are unaffected. The
+   example is the BSC testnet factory; there is none on mainnet yet, so
+   leave it out there. Two things have to be true before an owner can
+   create wallets:
+
+   - The factory's admin has given the owner's address the creator role
+     (`grantRole(keccak256("CREATOR_ROLE"), owner)` on the factory). Without
+     it the page says so and **Create wallet** stays off.
+   - The owner's address is the one that will own the wallets. Whoever
+     controls it controls every investor wallet, so use a multisig in
+     production.
+
+   The site keeps no record of which wallet belongs to which investor. The
+   owner picks a reference for each (such as `INV-0001`); the wallet's
+   address is worked out from it, and the reference is remembered in that
+   browser only. Keep the list of references in the company's own records.
+   A wallet can also be created without a reference: the factory then
+   picks its address, which can't be worked out again from a reference, so
+   the company has to record the address itself.
 
    A mistake in this block fails the build with a message naming the field.
 

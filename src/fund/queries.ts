@@ -19,6 +19,8 @@ export interface Trust {
   factories: readonly Address[];
   lens: Address;
   trustedOwners: readonly Address[];
+  /** The WalletFactory for investor wallets (wallets.ts); null on a site without one. */
+  walletFactory?: Address | null;
 }
 
 /** A listing linked to a project, or (on /manage/) a project no listing links to yet. */

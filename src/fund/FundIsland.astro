@@ -32,7 +32,7 @@ const props = {
   appName: s.siteName,
   appIcon: s.favicon || s.logo,
   accent: s.theme.accent,
-  trust: { factories: fund.factories, lens: fund.lens, trustedOwners: fund.trustedOwners },
+  trust: { factories: fund.factories, lens: fund.lens, trustedOwners: fund.trustedOwners, walletFactory: fund.walletFactory },
   // The management fee wallet of new projects, on /manage/ only.
   companyWallet: manage ? fund.companyWallet : null,
   feeWallet: manage ? fund.feeWallet : null,
