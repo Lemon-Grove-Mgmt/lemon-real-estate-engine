@@ -9,6 +9,7 @@ import { H } from './help';
 import { InfoTip } from './Tip';
 import { Badge, Callout, Card, Empty, Segmented, Stat, TipLink, When, type Tone } from './ui';
 import { useV, type View } from './view';
+import { useInvestorWalletName } from './Wallets';
 
 type Filter = 'all' | 'us' | 'intl' | 'attention';
 
@@ -78,6 +79,7 @@ export function useInvestorRows(v: View) {
 
 export function Investors() {
   const v = useV();
+  const walletName = useInvestorWalletName();
   const { rows, ix } = useInvestorRows(v);
   const [filter, setFilter] = useState<Filter>('all');
   const [q, setQ] = useState('');
@@ -173,6 +175,7 @@ export function Investors() {
                       <TipLink className="mg-link mg-mono" tip="Opens this investor’s deposits, renewals and payment history." href={`#${v.listing.project}/investors/${r.investor}`}>
                         {r.investor.slice(0, 8)}…{r.investor.slice(-6)}
                       </TipLink>
+                      {walletName(r.investor) && <span className="mg-wallet-tag">{walletName(r.investor)}</span>}
                     </td>
                     <td>{r.allowlisted === false ? <Badge>Removed</Badge> : <Badge tone={r.class === 1 ? 'info' : 'brand'}>{CLASS_NAMES[r.class]}</Badge>}</td>
                     <td className="mg-right mg-num">

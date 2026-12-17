@@ -8,6 +8,9 @@ type Args = readonly unknown[];
 
 const MESSAGES: Record<string, (a: Args, f: (v: unknown) => string) => string> = {
   AddressZero: () => 'An address is missing.',
+  // OwnerWallet (wallets.ts).
+  InsufficientBalance: () => 'The investor wallet doesn’t hold enough for this.',
+  LengthMismatch: () => 'The wallet was given a list of calls that doesn’t line up. Nothing was sent.',
   AlreadyRenewed: () => 'This deposit has already been renewed.',
   AlreadyRepaid: () => 'This deposit has already been repaid.',
   BelowLpMinimum: () => "There isn't enough waiting to place in the pool yet: the pool has a minimum.",
