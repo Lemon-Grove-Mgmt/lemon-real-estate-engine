@@ -26,7 +26,8 @@ interface Row {
 
 const HELP = {
   page: 'A wallet here is a small contract that holds one investor’s money. Your connected address owns it and is the only one that can move what is in it. The project treats it like any other investor: it is approved, deposits, and is paid interest and principal.',
-  reference: 'A code from your own records, such as INV-0001. The wallet’s address is worked out from it, so the same code always gives the same wallet. It is saved in this browser only. Don’t use a person’s name.',
+  reference: 'A code from your own records, such as INV-0001. The wallet’s address is worked out from it, so the same code always gives the same wallet, and it can’t be changed afterwards. It also becomes the wallet’s name in this browser, which you can change. Don’t use a person’s name.',
+  name: 'What this browser calls the wallet. It starts as the reference the wallet was created from. Changing it sends nothing and changes nothing about the wallet. It is saved in this browser only.',
 };
 
 export function Wallets() {
@@ -88,12 +89,12 @@ export function Wallets() {
             {all.length > 6 && (
               <div className="mg-pad">
                 <Field label="Find a wallet" hint={q ? `${shown.length} of ${all.length} shown.` : undefined}>
-                  {(id, d) => <input id={id} aria-describedby={d} className="mg-input" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Reference or address" autoComplete="off" spellCheck={false} />}
+                  {(id, d) => <input id={id} aria-describedby={d} className="mg-input" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Name or address" autoComplete="off" spellCheck={false} />}
                 </Field>
               </div>
             )}
             {shown.length === 0 ? (
-              <Empty title="No wallet matches">Check the reference or address. References are only known in the browser they were saved in.</Empty>
+              <Empty title="No wallet matches">Check the name or address. Names are only known in the browser they were saved in.</Empty>
             ) : (
               <ul className="mg-wallets">
                 {shown.map((r) => {
@@ -111,9 +112,9 @@ export function Wallets() {
                     <li key={r.wallet} className="mg-wallet">
                       <div className="mg-wallet-id">
                         <span className="mg-wallet-name">
-                          {label ? <strong>{label}</strong> : <span className="mg-muted">No reference in this browser</span>}
-                          <TipButton tip="Changes the reference this browser shows for this wallet. Nothing is sent." className="mg-link mg-small-text" onClick={() => toggle(r.wallet, 'reference')}>
-                            {label ? 'Rename' : 'Add a reference'}
+                          {label ? <strong>{label}</strong> : <span className="mg-muted">No name in this browser</span>}
+                          <TipButton tip="Changes the name this browser shows for this wallet. Nothing is sent, and the wallet’s address stays the same." className="mg-link mg-small-text" onClick={() => toggle(r.wallet, 'reference')}>
+                            {label ? 'Rename' : 'Add a name'}
                           </TipButton>
                         </span>
                         <span className="mg-wallet-meta">
@@ -163,7 +164,7 @@ export function Wallets() {
         )}
       </Card>
       <p className="mg-muted mg-small-text">
-        Whoever controls the connected address controls every wallet listed here. References are kept in this browser only: keep your own record of which reference belongs to which investor.
+        Whoever controls the connected address controls every wallet listed here. A wallet’s name is kept in this browser only: keep your own record of which reference, or address, belongs to which investor.
       </p>
     </div>
   );
@@ -227,7 +228,7 @@ function CreateWallet({
     ? undefined
     : mine
       ? unlabelled
-        ? 'You already own the wallet this reference makes. It can be shown under this reference without creating anything.'
+        ? 'You already own the wallet this reference makes. It can be given this name here, without creating anything.'
         : 'You already own a wallet with this reference. It is in the list below.'
       : 'The wallet this reference makes exists already, and the connected address doesn’t own it now. Use another reference.';
   const noRole = 'This address can’t create investor wallets yet: the wallet factory’s admin has to give it the creator role.';
@@ -280,7 +281,7 @@ function CreateWallet({
                 setReference('');
               }}
             >
-              Show it as {ref.length > 24 ? `${ref.slice(0, 24)}…` : ref}
+              Name it {ref.length > 24 ? `${ref.slice(0, 24)}…` : ref}
             </button>
             <span className="mg-muted mg-small-text">Saved in this browser only. Nothing is sent.</span>
           </div>
@@ -305,7 +306,7 @@ function CreateWallet({
       </div>
       <div className="mg-or">
         <p className="mg-muted mg-small-text">
-          Or create one without a reference. Its address is only known once it is created, and can’t be worked out again from your records: note it down. You can still give it a reference to show in this browser afterwards.
+          Or create one without a reference. Its address is only known once it is created, and can’t be worked out again from your records: note it down. You can still give it a name to show in this browser afterwards.
         </p>
         <ActionButton
           title="Create an investor wallet without a reference"
@@ -529,15 +530,15 @@ function Reference({ row, initial, save, onDone }: { row: Row; initial: string; 
     : !made.data
       ? 'Shown in this browser only.'
       : same(made.data.address, row.wallet)
-        ? 'This is the reference this wallet was created from.'
-        : 'Shown in this browser only. It isn’t the reference this wallet was created from, so it won’t find the wallet on another computer.';
+        ? 'This is also the reference this wallet was created from.'
+        : 'Shown in this browser only. It isn’t the reference this wallet was created from: on another computer, find the wallet by that reference or by its address.';
   return (
     <div className="mg-subpanel">
       <h3>
-        Reference for <span className="mg-mono">{`${row.wallet.slice(0, 6)}…${row.wallet.slice(-4)}`}</span>
+        Name for <span className="mg-mono">{`${row.wallet.slice(0, 6)}…${row.wallet.slice(-4)}`}</span>
       </h3>
       <div className="mg-form-row">
-        <Field label="Reference" help={HELP.reference} hint={hint}>
+        <Field label="Name" help={HELP.name} hint={hint}>
           {(id, d) => <input id={id} aria-describedby={d} className="mg-input" value={text} maxLength={64} onChange={(e) => setText(e.target.value)} placeholder="INV-0001" autoComplete="off" spellCheck={false} />}
         </Field>
       </div>
