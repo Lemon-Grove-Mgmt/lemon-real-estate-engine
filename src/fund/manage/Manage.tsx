@@ -508,6 +508,14 @@ function ProjectLayout({
               {section === 'wallets' &&
                 (showWallets ? (
                   <Wallets />
+                ) : trust.walletFactory && address && (owned.isPending || owned.isError) ? (
+                  <div className="mg-card">
+                    {owned.isError ? (
+                      <Callout tone="warn">The investor wallets couldn't be read from the network. It retries on its own; reload the page if this stays.</Callout>
+                    ) : (
+                      <Skeleton />
+                    )}
+                  </div>
                 ) : (
                   <div className="mg-card">
                     <Empty title="Investor wallets are for this site’s owner" icon="!">

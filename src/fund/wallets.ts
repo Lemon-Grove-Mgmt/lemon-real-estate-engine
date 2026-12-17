@@ -31,6 +31,12 @@ export const walletFactoryAbi = parseAbi([
   'error RoleMismatch()',
 ]);
 
+// The wallet contracts are built without revert strings, so a call from an
+// address that lacks the role comes back with no reason at all. These say
+// the likeliest cause in place of the page's balance-and-allowance guess.
+export const FACTORY_REFUSED = 'The wallet factory refused it. Check that the connected address still has the creator role, and that this wallet hasn’t been created already.';
+export const WALLET_REFUSED = 'The investor wallet refused it. Check that the connected address still owns this wallet, and that the wallet holds the amount.';
+
 const ownerWalletAbi = parseAbi([
   'function executeBatch(address[] targets, uint256[] values, bytes[] datas) returns (bytes[] results)',
   'function transferToken(address token, address to, uint256 amount)',
@@ -48,7 +54,7 @@ export const walletCallAbi = [...ownerWalletAbi, ...projectAbi.filter((x) => x.t
 const CREATOR_ROLE = keccak256(toHex('CREATOR_ROLE'));
 
 /** The most wallets read for one owner. */
-const MAX_WALLETS = 500n;
+export const MAX_WALLETS = 500n;
 
 /** The salt a reference stands for. The factory mixes the owner in, so two owners can use the same reference. */
 export const saltFor = (reference: string): Hex => keccak256(toHex(reference.trim()));

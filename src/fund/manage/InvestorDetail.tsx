@@ -11,12 +11,14 @@ import { ixProblem, useIxActivity, useIxDeposits } from './ix';
 import { DO, H } from './help';
 import { InfoTip } from './Tip';
 import { ActionButton, Addr, Badge, Card, Dated, Empty, Stat, TipButton, TipLink, When, relative } from './ui';
+import { useInvestorWalletName } from './Wallets';
 import { useV } from './view';
 
 const HISTORY = ['DepositRecorded', 'InterestPaid', 'BalloonPaid', 'DepositRenewed', 'InterestWaiting'] as const;
 
 export function InvestorDetail({ investor }: { investor: Address }) {
   const v = useV();
+  const walletName = useInvestorWalletName();
   const client = usePublicClient();
   const cls = useQuery(classQuery(client, v.listing.project, investor));
   const { rows } = useInvestorRows(v);
@@ -33,6 +35,7 @@ export function InvestorDetail({ investor }: { investor: Address }) {
           <span aria-hidden="true">←</span> Investors
         </TipLink>
         <Addr a={investor} full />
+        {walletName(investor) && <span className="mg-wallet-tag">{walletName(investor)}</span>}
         {cls.data !== undefined && (cls.data ? <Badge tone={cls.data === 1 ? 'info' : 'brand'}>{CLASS_NAMES[cls.data]}</Badge> : <Badge>Not on the allowlist</Badge>)}
       </div>
 

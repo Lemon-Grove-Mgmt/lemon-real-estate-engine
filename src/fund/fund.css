@@ -213,6 +213,25 @@ body:has(.fund-sticky) { padding-bottom: 72px; }
 .mg-muted { color: var(--muted); }
 .mg-small-text { font-size: .8rem; }
 .mg-or { display: grid; gap: 8px; justify-items: start; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.mg-break { overflow-wrap: anywhere; }
+.mg-wallet-tag { display: block; margin-top: 2px; font-size: .75rem; color: var(--muted); overflow-wrap: anywhere; }
+/* Investor wallets: one block per wallet, so nothing depends on the page's width. */
+.mg-wallets { list-style: none; margin: 0; padding: 0; }
+.mg-wallet { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 24px; align-items: center; padding: 14px 18px; border-top: 1px solid var(--border); }
+.mg-wallet-id { display: grid; gap: 6px; min-width: 0; }
+.mg-wallet-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
+.mg-wallet-name strong { overflow-wrap: anywhere; font-weight: 600; }
+.mg-wallet-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.mg-wallet-figs { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0; }
+.mg-wallet-figs dt { color: var(--muted); font-size: .75rem; }
+.mg-wallet-figs dd { margin: 0; font-weight: 600; }
+.mg-wallet-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mg-wallet-form { grid-column: 1 / -1; scroll-margin: 90px 0 24px; }
+@media (min-width: 1100px) {
+  .mg-wallet { grid-template-columns: minmax(0, 1fr) auto; }
+  .mg-wallet-actions { grid-column: 1 / -1; }
+  .mg-wallet-figs { justify-content: flex-end; text-align: right; }
+}
 .mg-num { font-variant-numeric: tabular-nums; }
 .mg-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .88em; }
 .mg-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -183,8 +183,9 @@ things are set up once for the whole org, not per client:
 
    The site keeps no record of which wallet belongs to which investor. The
    owner picks a reference for each (such as `INV-0001`); the wallet's
-   address is worked out from it, and the reference is remembered in that
-   browser only. Keep the list of references in the company's own records.
+   address is worked out from it, so it can't be changed afterwards. It
+   also becomes the wallet's name on the page, which the owner can change
+   at any time; names are remembered in that browser only. Keep the list of references in the company's own records.
    A wallet can also be created without a reference: the factory then
    picks its address, which can't be worked out again from a reference, so
    the company has to record the address itself.

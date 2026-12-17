@@ -137,6 +137,7 @@ export default function Portfolio({ listings: linked, trust, chain }: Props) {
       ))}
       {loading && <p className="fp-muted">Loading your investments…</p>}
       {(failed || unchecked > 0) && <p className="fp-muted">Some projects couldn't load. Reload the page to try again.</p>}
+      {Boolean(trust.walletFactory) && owned.isError && <p className="fp-muted">Your investor wallets couldn't be read right now, so investments held in them may be missing here. Reload the page to try again.</p>}
       {ixError && !(ixError instanceof NoIndexer) && <p className="fp-muted">Projects without a page on this site couldn't be looked up right now, so an investment in one may be missing here. Reload the page to try again.</p>}
       {!loading && !failed && !unchecked && groups.length === 0 && (
         <div className="fp">
