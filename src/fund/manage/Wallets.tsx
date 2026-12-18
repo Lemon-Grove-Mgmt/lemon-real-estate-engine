@@ -2,8 +2,9 @@
 // connected address owns on the site's WalletFactory, with what each holds
 // and has invested here, and the steps a company runs for an investor it
 // holds funds for: create the wallet, approve it, deposit from it, and pay
-// money on from it. Only this site's trusted owners and addresses that
-// already own a wallet see the page (Manage.tsx). Investors who come on
+// money on from it. Only this site's trusted owners, addresses the
+// factory lets create wallets, and addresses that already own one see the
+// page (Manage.tsx). Investors who come on
 // their own are unaffected: they invest from their own wallet as before.
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
