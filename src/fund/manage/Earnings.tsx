@@ -107,7 +107,7 @@ function Payments() {
   return (
     <Card title="Investor payments" help={H.investorPayments} subtitle={`Interest and management fees are paid on each deposit every ${cycleWords(v)} cycle, oldest deposit first. Nothing owed is ever forgiven.`}>
       {d.covered ? (
-        <Callout tone="bad" title={`Deposit #${s.blockedFrom} is waiting: the money is in`}>
+        <Callout tone="bad" title={`Deposit #${s.blockedFrom} is waiting: the funds are in`}>
           The interest reserve and earnings cover it now. Pay investors to catch up.
         </Callout>
       ) : d.waiting && d.stuck ? (
@@ -123,7 +123,7 @@ function Payments() {
       ) : (
         <Callout tone="warn" title={v.owed.size ? `${v.owed.size} deposit${v.owed.size === 1 ? '' : 's'} due` : 'A payment run is needed'}>
           {v.owed.size ? `${v.amount(v.backlog)} of interest is due.` : "Nothing is owed, but a run has to confirm it before earnings can be split."}
-          {d.stuck && ` The interest reserve and earnings are ${v.amount(d.stuck.short)} short of deposit #${d.stuck.id}'s next cycle: add money below first.`}
+          {d.stuck && ` The interest reserve and earnings are ${v.amount(d.stuck.short)} short of deposit #${d.stuck.id}'s next cycle: add funds below first.`}
           {d.catchUp > 0n && ` Adding ${v.amount(d.catchUp)} pays everything due, fees included.`}
         </Callout>
       )}
@@ -135,7 +135,7 @@ function Payments() {
       <Kvs>
         <Kv k="Deposits due" v={v.owed.size} />
         <Kv k="Interest due" v={v.amount(v.backlog)} />
-        <Kv k="Deferred management fees" v={v.amount(s.mgmtFeeDeferred)} hint="Paid from the management reserve first, once payments are current and it has money." />
+        <Kv k="Deferred management fees" v={v.amount(s.mgmtFeeDeferred)} hint="Paid from the management reserve first, once payments are current and it has funds." />
         {d.catchUp > 0n && (
           <Kv
             k="To pay everything due"
@@ -186,7 +186,7 @@ function Reserves() {
         </div>
         <div className="mg-subpanel">
           <h3>
-            Add money to cover payments <InfoTip about="adding money">{H.addMoney}</InfoTip>
+            Add funds to cover payments <InfoTip about="adding funds">{H.addMoney}</InfoTip>
           </h3>
           <p className="mg-muted">Fills the interest reserve, then the management reserve (and any deferred fees). The rest becomes earnings.</p>
           <Field label="Amount" error={err}>
@@ -207,17 +207,17 @@ function Reserves() {
             </p>
           )}
           <ActionButton
-            title="Add money"
+            title="Add funds"
             tip={DO.addMoney}
             disabled={!a}
             reason="Enter an amount."
             run={async (ctx) => {
-              await ctx.send(`Add money: ${v.amount(a!)}`, { functionName: 'inject', args: [a!] }, { pulls: a! });
+              await ctx.send(`Add funds: ${v.amount(a!)}`, { functionName: 'inject', args: [a!] }, { pulls: a! });
               ctx.done(`Added ${v.amount(a!)}.`);
             }}
             onDone={() => setAmount('')}
           >
-            Add money
+            Add funds
           </ActionButton>
           <details className="mg-details">
             <summary>Fund one bucket instead</summary>
@@ -244,7 +244,7 @@ function Reserves() {
               title={`Fund ${lowerFirst(BUCKETS[bucket])}`}
               tip={DO.fundBucket}
               disabled={!f || closedBucket(bucket)}
-              reason={closedBucket(bucket) ? 'Every deposit has been repaid, so this bucket takes no more money.' : 'Enter an amount.'}
+              reason={closedBucket(bucket) ? 'Every deposit has been repaid, so this bucket takes no more funds.' : 'Enter an amount.'}
               run={async (ctx) => {
                 await ctx.send(`Fund ${lowerFirst(BUCKETS[bucket])}`, { functionName: 'fund', args: [bucket, f!] }, { pulls: f! });
                 ctx.done(`Added ${v.amount(f!)} to ${lowerFirst(BUCKETS[bucket])}.`);

@@ -227,6 +227,8 @@ body:has(.fund-sticky) { padding-bottom: 72px; }
 .mg-wallet-figs dd { margin: 0; font-weight: 600; }
 .mg-wallet-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .mg-wallet-form { grid-column: 1 / -1; scroll-margin: 90px 0 24px; }
+.mg-wallet-find-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
+.mg-wallet-more { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding-top: 14px; border-top: 1px solid var(--border); }
 @media (min-width: 1100px) {
   .mg-wallet { grid-template-columns: minmax(0, 1fr) auto; }
   .mg-wallet-actions { grid-column: 1 / -1; }

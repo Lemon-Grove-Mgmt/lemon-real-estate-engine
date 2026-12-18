@@ -21,12 +21,12 @@ interface Described {
 /** Project.Bucket, in the order of the enum. */
 export const BUCKETS = ['Interest reserve', 'Management reserve', 'Earnings', 'Repayment fund', 'Development funds', 'Set aside for LEMX', 'Principal waiting to be placed'] as const;
 /** Project.Source. */
-const SOURCES = ['Pool earnings', 'Matured pool principal', 'Company funding', 'Added money', 'Operations', 'Split', 'Rebalance', 'Repaid release'] as const;
+const SOURCES = ['Pool earnings', 'Matured pool principal', 'Company funding', 'Added funds', 'Operations', 'Split', 'Rebalance', 'Repaid release'] as const;
 
 export const FEED_GROUPS: Record<string, { label: string; names: string[] }> = {
   payments: { label: 'Investor payments', names: ['InterestPaid', 'InterestWaiting', 'BalloonPaid', 'DepositRenewed', 'MgmtFeePaid', 'MgmtFeeDeferred', 'DeferredMgmtFeePaid'] },
   money: {
-    label: 'Money in and out',
+    label: 'Funds in and out',
     names: ['DepositRecorded', 'EarningsClaimed', 'InjectionApplied', 'BucketFunded', 'PayoffFunded', 'SplitExecuted', 'DevWithdrawn', 'PrincipalDeployed', 'LpWithdrawalRequested', 'LpWithdrawalClaimed'],
   },
   compound: { label: 'Buying LEMX', names: ['CompoundStarted', 'CompoundFloorEscalated', 'CompoundFinalized', 'LemxDeposited'] },
@@ -74,11 +74,11 @@ export function describe(e: IxEvent, v: View): Described {
     case 'InterestPaid':
       return { kind: 'money-out', title: `Interest paid · deposit #${a.depositId}`, detail: `Cycle ${a.cycle} · ${cls(a.class)} · ${who(a.investor)}`, amount: amt(a.amount) };
     case 'InterestWaiting':
-      return { kind: 'system', title: `Interest waiting for money · deposit #${a.depositId}`, detail: `Cycle ${a.cycle}: needs ${amt(a.needed)}, ${amt(a.reserveAvailable)} available` };
+      return { kind: 'system', title: `Interest waiting for funds · deposit #${a.depositId}`, detail: `Cycle ${a.cycle}: needs ${amt(a.needed)}, ${amt(a.reserveAvailable)} available` };
     case 'MgmtFeePaid':
       return { kind: 'money-out', title: 'Management fee paid', detail: `Deposit #${a.depositId} · cycle ${a.cycle}`, amount: amt(a.amount) };
     case 'MgmtFeeDeferred':
-      return { kind: 'system', title: 'Management fee deferred', detail: `Deposit #${a.depositId} · cycle ${a.cycle} · paid once the management reserve has money, often in the same transaction`, amount: amt(a.amount) };
+      return { kind: 'system', title: 'Management fee deferred', detail: `Deposit #${a.depositId} · cycle ${a.cycle} · paid once the management reserve has funds, often in the same transaction`, amount: amt(a.amount) };
     case 'DeferredMgmtFeePaid':
       return { kind: 'money-out', title: 'Deferred management fees paid', amount: amt(a.amount) };
     case 'BalloonPaid':
@@ -88,9 +88,9 @@ export function describe(e: IxEvent, v: View): Described {
     case 'EarningsClaimed':
       return { kind: 'money-in', title: 'Pool earnings collected', amount: amt(a.usdtReceived) };
     case 'Allocated':
-      return { kind: 'system', title: `Shared out · ${SOURCES[Number(a.source)] ?? 'money'}`, detail: `reserve ${amt(a.toInterestReserve)} · fees ${amt(a.toMgmtReserve)} · earnings ${amt(a.toNetEarnings)}`, amount: amt(a.amount) };
+      return { kind: 'system', title: `Shared out · ${SOURCES[Number(a.source)] ?? 'funds'}`, detail: `reserve ${amt(a.toInterestReserve)} · fees ${amt(a.toMgmtReserve)} · earnings ${amt(a.toNetEarnings)}`, amount: amt(a.amount) };
     case 'InjectionApplied':
-      return { kind: 'money-in', title: 'Money added', detail: `${who(a.funder)} · reserve ${amt(a.toInterestReserve)} · fees ${amt(a.toMgmtReserve)} · earnings ${amt(a.toNetEarnings)}`, amount: amt(a.total) };
+      return { kind: 'money-in', title: 'Funds added', detail: `${who(a.funder)} · reserve ${amt(a.toInterestReserve)} · fees ${amt(a.toMgmtReserve)} · earnings ${amt(a.toNetEarnings)}`, amount: amt(a.total) };
     case 'BucketFunded':
       return { kind: 'money-in', title: `${BUCKETS[Number(a.bucket)] ?? 'Bucket'} funded`, detail: who(a.funder), amount: amt(a.amount) };
     case 'BucketMoved':

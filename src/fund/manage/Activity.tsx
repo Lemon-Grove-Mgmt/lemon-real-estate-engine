@@ -9,7 +9,7 @@ import { useV } from './view';
 
 const GROUP_TIPS: Record<string, string> = {
   payments: 'Interest and fee payments, repayments and renewals.',
-  money: 'Deposits, collections, added money, splits, withdrawals and pool moves.',
+  money: 'Deposits, collections, added funds, splits, withdrawals and pool moves.',
   compound: 'LEMX purchases: started, floor lowered, finished, locked.',
   admin: 'Roles, the allowlist, ownership, pausing, stopping deposits and wallet changes.',
 };

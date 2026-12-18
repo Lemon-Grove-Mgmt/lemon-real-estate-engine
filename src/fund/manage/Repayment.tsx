@@ -41,7 +41,7 @@ function Queue() {
       ) : (
         <>
           <div className="mg-grid-3">
-            <Stat label="Repayment fund" help="Money set aside to repay investors’ principal, in deposit order." value={v.amount(s.payoffPool)} />
+            <Stat label="Repayment fund" help="Funds set aside to repay investors’ principal, in deposit order." value={v.amount(s.payoffPool)} />
             <Stat label={`Next: deposit #${head.id}`} help="The next deposit in line to be repaid, and who it belongs to." value={v.amount(head.principal)} sub={`${CLASS_NAMES[head.class]} · ${shortAddress(head.investor)}`} />
             <Stat label="Matures" help="When this deposit reaches the end of its term. After that it’s late until repaid or renewed." tone={head.maturity <= v.now ? 'bad' : undefined} value={formatTime(head.maturity, v.withTime)} sub={relative(head.maturity, v.now)} />
           </div>
@@ -55,7 +55,7 @@ function Queue() {
               tip={DO.repay}
               // payoffNext pays the deposit's due cycles first, which fails while it's the one waiting.
               disabled={s.payoffPool < head.principal || s.blockedFrom === head.id}
-              reason={s.payoffPool < head.principal ? "The repayment fund doesn't cover it yet." : 'Its interest is waiting for money. Pay investors first.'}
+              reason={s.payoffPool < head.principal ? "The repayment fund doesn't cover it yet." : 'Its interest is waiting for funds. Pay investors first.'}
               run={async (ctx) => {
                 await ctx.send(`Repay deposit #${head.id}`, { functionName: 'payoffNext' });
                 ctx.done(`Deposit #${head.id} repaid.`);
@@ -125,7 +125,7 @@ function AddRepayment() {
   const operations = v.can('OPERATIONS_ROLE');
   const extra = a ? overFund(v, a) : 0n;
   return (
-    <Card title="Add repayment money" help={H.addRepayment} subtitle={`Property income or sale proceeds go straight to the repayment fund${operations ? ', recorded as from Operations' : ''}.`}>
+    <Card title="Add repayment funds" help={H.addRepayment} subtitle={`Property income or sale proceeds go straight to the repayment fund${operations ? ', recorded as from Operations' : ''}.`}>
       <Field label="Amount" error={err}>
         {(id, d) => <AmountInput id={id} describedBy={d} value={amount} onChange={setAmount} />}
       </Field>
@@ -158,7 +158,7 @@ function PoolPrincipal() {
   // What has unlocked is the Unlocked figure, until it's requested; the list shows what's still locked.
   const locked = u.poolEntries?.filter((e) => e.unlock > v.now) ?? [];
   return (
-    <Card title="Pool principal coming back" help={H.poolPrincipal} subtitle="When the pool lock ends, principal is withdrawn back into earnings. The pool may queue it while the money is lent out.">
+    <Card title="Pool principal coming back" help={H.poolPrincipal} subtitle="When the pool lock ends, principal is withdrawn back into earnings. The pool may queue it while the funds are lent out.">
       <div className="mg-row-wrap">
         <Stat label="Locked" help={H.locked} value={v.amount(u.lockedPrincipal, 0)} />
         <Stat label="Unlocked" help={H.unlocked} value={v.amount(u.unlockedPrincipal, 0)} tone={u.unlockedPrincipal > 0n ? 'ok' : undefined} />

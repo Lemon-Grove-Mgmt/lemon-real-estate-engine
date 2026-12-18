@@ -93,7 +93,7 @@ export function Investors() {
     <div className="mg-stack">
       <div className="mg-grid-4">
         <Card>
-          <Stat label="Investors" help={H.investorsCount} value={rows.filter((r) => r.active > 0).length} sub={ix.data ? `${ix.data.filter((i) => i.allowlisted).length} approved` : 'with money in'} />
+          <Stat label="Investors" help={H.investorsCount} value={rows.filter((r) => r.active > 0).length} sub={ix.data ? `${ix.data.filter((i) => i.allowlisted).length} approved` : 'with funds in'} />
         </Card>
         <Card>
           <Stat label="Outstanding principal" help={H.outstanding} value={v.amount(v.s.usPrincipal + v.s.globalPrincipal, 0)} sub={v.twoClasses ? `US ${v.amount(v.s.usPrincipal, 0)} · International ${v.amount(v.s.globalPrincipal, 0)}` : undefined} />

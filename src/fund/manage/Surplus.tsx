@@ -30,8 +30,8 @@ function Blocked() {
   const d = useD();
   if (d.waiting)
     return (
-      <Callout tone="bad" title={d.covered ? 'Waiting: an interest payment is ready to pay' : 'Waiting: an interest payment needs money'}>
-        {d.covered ? 'Investors are paid before any surplus moves. Pay investors on the Earnings page first.' : 'Investors are paid before any surplus moves. Collect earnings or add money, then pay investors.'}
+      <Callout tone="bad" title={d.covered ? 'Waiting: an interest payment is ready to pay' : 'Waiting: an interest payment needs funds'}>
+        {d.covered ? 'Investors are paid before any surplus moves. Pay investors on the Earnings page first.' : 'Investors are paid before any surplus moves. Collect earnings or add funds, then pay investors.'}
       </Callout>
     );
   if (!d.current && v.s.depositCount > 0n)
@@ -133,7 +133,7 @@ function DevFunds() {
   const [a, err] = checkAmount(v, amount, { max: s.devBalance, maxLabel: 'the development funds' });
   const block = d.waiting || (!d.current && s.depositCount > 0n) ? 'Investors have to be current first.' : s.mgmtFeeDeferred > 0n ? 'Deferred management fees have to be paid first.' : s.paused ? 'The project is paused.' : null;
   return (
-    <Card title="Development funds" help={H.devFunds} subtitle="Company money set aside by splits.">
+    <Card title="Development funds" help={H.devFunds} subtitle="Company funds set aside by splits.">
       <div className="mg-row-wrap">
         <Stat label="Available" help="Development funds that can be withdrawn now." value={v.amount(s.devBalance)} />
         <div className="mg-stat">
@@ -264,7 +264,7 @@ function Compounding() {
                         label: 'Lower it anyway',
                         body: (
                           <p>
-                            {perToken(nf)} {lemx.symbol} per {v.token.symbol} is {cutBelowMarket}% below the market ({perToken(market18)}). Slices could then fill at prices that far under the market, buying much less {lemx.symbol} for the same money.
+                            {perToken(nf)} {lemx.symbol} per {v.token.symbol} is {cutBelowMarket}% below the market ({perToken(market18)}). Slices could then fill at prices that far under the market, buying much less {lemx.symbol} for the same funds.
                           </p>
                         ),
                       }
@@ -291,7 +291,7 @@ function Compounding() {
               note={feeNote(v, closeFee)}
               body={
                 <p>
-                  What hasn't been swapped goes back to the money set aside for LEMX. The LEMX bought so far is collected into the project. Locking it in the pool is a separate step, once there's at least the pool's minimum
+                  What hasn't been swapped goes back to the funds set aside for LEMX. The LEMX bought so far is collected into the project. Locking it in the pool is a separate step, once there's at least the pool's minimum
                   {v.u.poolMinimum !== null && ` (${v.amount(v.u.poolMinimum)})`}.
                 </p>
               }
@@ -307,9 +307,9 @@ function Compounding() {
   }
 
   return (
-    <Card title="Buying LEMX" help={H.lemx} subtitle={`Buys ${lemx.symbol} with the money set aside for it, in slices, then locks it in the pool.`}>
+    <Card title="Buying LEMX" help={H.lemx} subtitle={`Buys ${lemx.symbol} with the funds set aside for it, in slices, then locks it in the pool.`}>
       <div className="mg-row-wrap">
-        <Stat label="Set aside for LEMX" help="Money from splits waiting for a LEMX purchase to start." value={v.amount(s.compoundPending)} />
+        <Stat label="Set aside for LEMX" help="Funds from splits waiting for a LEMX purchase to start." value={v.amount(s.compoundPending)} />
         <Stat label="Starting floor" help={H.startingFloor} value={market18 ? String(perToken(floor18)) : '—'} sub={`${lemx.symbol} per ${v.token.symbol} · ${Number(slip) / 100}% under market`} />
       </div>
       {s.lemxHeld > 0n && (

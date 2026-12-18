@@ -6,20 +6,20 @@ import type { ReactNode } from 'react';
 import type { Section } from './view';
 
 export const PAGE_HELP: Record<Section, string> = {
-  overview: 'What needs doing now, the headline figures, where the money is, and the latest activity.',
+  overview: 'What needs doing now, the headline figures, where the funds are, and the latest activity.',
   raise: 'How much is raised, placing principal in the pool, the investor allowlist, deposits made off the site, and stopping or closing the raise.',
   investors: 'Every investor, with what they have in, the interest paid to them and what needs attention.',
-  wallets: 'Wallets you hold for investors: create one, approve it, deposit from it, and pay money on from it.',
+  wallets: 'Wallets you hold for investors: create one, approve it, deposit from it, and pay funds on from it.',
   earnings: 'The pool account and its earnings, paying investors their interest, and the reserves that protect those payments.',
-  surplus: 'Splitting earnings, withdrawing development funds, and buying LEMX with money set aside for it.',
-  repayment: 'The line of deposits waiting to be repaid, adding repayment money, and principal coming back from the pool.',
+  surplus: 'Splitting earnings, withdrawing development funds, and buying LEMX with funds set aside for it.',
+  repayment: 'The line of deposits waiting to be repaid, adding repayment funds, and principal coming back from the pool.',
   activity: 'Everything that happened on this project, newest first, with a link to each transaction.',
   settings: 'Who holds each role, the payout wallets, ownership, pausing, and the project’s fixed terms.',
 };
 
 export const HEALTH_HELP = (
   <>
-    <strong>On track:</strong> investors are paid up and the reserves are full. <strong>Payments due:</strong> a cycle has come due and Pay investors hasn't run yet. <strong>Needs attention:</strong> a reserve is below its target or fees are deferred. <strong>Late:</strong> a payment is waiting for money, or a matured deposit isn't repaid. <strong>Fully repaid:</strong> every deposit has been repaid.
+    <strong>On track:</strong> investors are paid up and the reserves are full. <strong>Payments due:</strong> a cycle has come due and Pay investors hasn't run yet. <strong>Needs attention:</strong> a reserve is below its target or fees are deferred. <strong>Late:</strong> a payment is waiting for funds, or a matured deposit isn't repaid. <strong>Fully repaid:</strong> every deposit has been repaid.
   </>
 );
 
@@ -41,11 +41,11 @@ export const H = {
   roles: 'What your connected wallet can do here. Buttons that need a role you don’t hold say so instead of sending.',
 
   // Overview
-  attention: 'Things to do, most urgent first. Red items are late or waiting on money; arrows are ready to do; “i” items are for your information. Buttons here need no role unless they say so.',
+  attention: 'Things to do, most urgent first. Red items are late or waiting on funds; arrows are ready to do; “i” items are for your information. Buttons here need no role unless they say so.',
   raised: 'Investor principal taken in so far, against the raise cap.',
-  outstanding: 'Principal still owed to investors (not yet repaid), and how much of the project’s money is lent in the pool.',
+  outstanding: 'Principal still owed to investors (not yet repaid), and how much of the project’s funds are lent in the pool.',
   perCycle: 'What the project owes every cycle: interest to investors plus the management fee.',
-  payments: 'Whether interest is paid up. “Due now” means a cycle has come due and Pay investors needs to run. “Waiting for money” means the reserves can’t cover the next payment.',
+  payments: 'Whether interest is paid up. “Due now” means a cycle has come due and Pay investors needs to run. “Waiting for funds” means the reserves can’t cover the next payment.',
   money: (
     <>
       Every token the project holds, by purpose:
@@ -60,7 +60,7 @@ export const H = {
       </ul>
     </>
   ),
-  reserves: 'Each reserve against its target. Pool earnings and added money fill the interest reserve first, then the management reserve.',
+  reserves: 'Each reserve against its target. Pool earnings and added funds fill the interest reserve first, then the management reserve.',
   terms: 'The interest rates each investor type earns per cycle, fixed when the project was created.',
   termsOne: 'The interest rate investors earn per cycle, fixed when the project was created.',
   maturities: 'The next deposits to reach the end of their term. A deposit is late once it’s past maturity, until it’s repaid from the repayment fund or renewed. It can be repaid earlier.',
@@ -80,7 +80,7 @@ export const H = {
   raiseControls: 'Stopping deposits blocks new investments and can be undone. Closing the raise is permanent. Neither affects interest or repayments.',
 
   // Investors
-  investorsCount: 'Investors with money in now, and how many wallets are approved.',
+  investorsCount: 'Investors with funds in now, and how many wallets are approved.',
   interestPaidTotal: 'All interest paid to investors so far, by investor type.',
   interestPaidTotalOne: 'All interest paid to investors so far.',
   principalRepaid: 'Principal paid back to investors so far.',
@@ -102,15 +102,15 @@ export const H = {
   unlocked: 'Principal whose pool lock has ended. Request it on the Repayment page.',
   investorPayments: 'Interest and management fees are paid per deposit, oldest first, whenever someone runs Pay investors. Nothing is paid automatically on the due date.',
   reservesCard: 'The interest reserve holds two cycles of interest and the management reserve one cycle of fees, so a slow month doesn’t stop payments. Earnings back them up.',
-  addMoney: 'Company money to cover payments. It fills the interest reserve, then the management reserve and any deferred fees; whatever is left becomes earnings.',
-  fundBucket: 'Puts money straight into one part of the project. The interest reserve above its target passes the extra to the management reserve, and that passes its extra into earnings. Earnings refill a reserve that is below its target.',
+  addMoney: 'Company funds to cover payments. They fill the interest reserve, then the management reserve and any deferred fees; whatever is left becomes earnings.',
+  fundBucket: 'Puts funds straight into one part of the project. The interest reserve above its target passes the extra to the management reserve, and that passes its extra into earnings. Earnings refill a reserve that is below its target.',
   balances: 'How the interest reserve, earnings and repayment fund have moved over time.',
-  paymentsFeed: 'Interest and fee payments, deferred fees, pool collections and added money, newest first.',
+  paymentsFeed: 'Interest and fee payments, deferred fees, pool collections and added funds, newest first.',
 
   // Surplus
-  split: 'Shares out the earnings: early repayment of investors (first in, first out), development funds the company can withdraw, and money to buy LEMX. Only possible while investors are paid up.',
-  devFunds: 'Company money set aside by splits. It can be withdrawn to the company wallet once investors are paid up, no fees are deferred and the project isn’t paused.',
-  lemx: 'Buys LEMX with the money set aside for it, in slices over time, at or above a floor price, then locks the LEMX in the pool.',
+  split: 'Shares out the earnings: early repayment of investors (first in, first out), development funds the company can withdraw, and funds to buy LEMX. Only possible while investors are paid up.',
+  devFunds: 'Company funds set aside by splits. They can be withdrawn to the company wallet once investors are paid up, no fees are deferred and the project isn’t paused.',
+  lemx: 'Buys LEMX with the funds set aside for it, in slices over time, at or above a floor price, then locks the LEMX in the pool.',
   floor: 'The lowest price a slice will fill at, in LEMX per token. Slices priced below it are skipped. Lowering it lets slices fill when the market moves.',
   startingFloor: 'Where a new purchase’s floor starts: the price feed’s market price, less the project’s slippage allowance.',
 
@@ -127,7 +127,7 @@ export const H = {
   // Settings
   team: 'Roles are per project. The owner gives and removes them; anyone can give up their own.',
   checkWallet: 'Without the indexer there’s no list of role holders, so check a wallet’s roles here instead, and remove them or give up your own. It reads the chain.',
-  wallets: 'Where money leaves the project. A change takes two steps: an admin proposes a wallet, then the current wallet accepts it.',
+  wallets: 'Where funds leave the project. A change takes two steps: an admin proposes a wallet, then the current wallet accepts it.',
   ownership: 'The owner gives every other role. Handing over takes two steps: the owner offers it, then the new wallet accepts. Accepting removes every role the old owner held and gives the new owner Owner and Admin only. Roles other wallets hold stay.',
   pause: 'Pausing stops new deposits and development withdrawals only. Investor interest, collections and repayments keep running.',
   projectTerms: 'Fixed when the project was created. Projects can’t change their terms.',
@@ -138,18 +138,18 @@ export const ROLE_HELP = {
   OWNER_ROLE: 'Gives and removes every other role. One wallet, handed over in two steps.',
   ADMIN_ROLE: 'Stops or resumes deposits, pauses, closes the raise, proposes new payout wallets.',
   MANAGER_ROLE: 'Approves investors, splits earnings, withdraws development funds, buys LEMX.',
-  OPERATIONS_ROLE: 'Records deposits made off the site. Its repayment money is recorded as from Operations.',
+  OPERATIONS_ROLE: 'Records deposits made off the site. Its repayment funds are recorded as from Operations.',
   COMPANY_ROLE: 'Renews deposits, paying the investor the renewal fee from its own balance. Not the same as the company wallet, which only receives development funds.',
 } as const;
 
 /** What each button does. */
 export const DO = {
   // Quick actions (Needs attention) and their full forms
-  payInvestors: 'Pays every cycle that’s due, oldest deposit first, in as many transactions as it takes. Stops if a payment has to wait for money. Any wallet can run it.',
+  payInvestors: 'Pays every cycle that’s due, oldest deposit first, in as many transactions as it takes. Stops if a payment has to wait for funds. Any wallet can run it.',
   sweep: 'Collects the pool’s earnings into the project: the interest reserve first, then the management reserve, then earnings.',
   deployPrincipal: 'Lends the principal waiting to be placed into the pool, where it earns.',
   payoffNext: 'Repays the next deposit in line from the repayment fund, paying its due interest first.',
-  finalizeCompound: 'Collects the LEMX bought into the project and returns any money that wasn’t spent. Locking the LEMX in the pool is a separate step.',
+  finalizeCompound: 'Collects the LEMX bought into the project and returns any funds that weren’t spent. Locking the LEMX in the pool is a separate step.',
   depositHeldLemx: 'Locks the LEMX collected from a purchase in the pool, once there’s at least the pool’s minimum.',
   requestMaturedPrincipal: 'Asks the pool to return principal whose lock has ended. Claim it once the pool funds the withdrawal.',
   claimLpWithdrawal: 'Collects a funded pool withdrawal into earnings.',
@@ -171,9 +171,9 @@ export const DO = {
   split: 'Moves these amounts out of earnings into the repayment fund, development funds and LEMX.',
   useRest: 'Fills in whatever earnings are left after the other two amounts.',
   withdrawDev: 'Sends this amount of development funds to the company wallet.',
-  startLemx: 'Starts buying LEMX with all the money set aside for it, in slices over time.',
+  startLemx: 'Starts buying LEMX with all the funds set aside for it, in slices over time.',
   lowerFloor: 'Lowers the floor price so more slices can fill. It can only go down.',
-  cancelLemx: 'Stops the purchase. What hasn’t been swapped goes back to the money set aside for LEMX; LEMX already bought is collected into the project, to be locked in the pool as a separate step.',
+  cancelLemx: 'Stops the purchase. What hasn’t been swapped goes back to the funds set aside for LEMX; LEMX already bought is collected into the project, to be locked in the pool as a separate step.',
   repay: 'Repays the next deposit in line from the repayment fund, paying its due interest first. Any wallet can run it.',
   addRepayment: 'Adds the amount to the repayment fund. Your wallet is asked to allow it first.',
   requestPrincipal: 'Asks the pool to return the principal whose lock has ended.',
