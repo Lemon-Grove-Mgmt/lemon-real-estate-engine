@@ -621,7 +621,7 @@ function CreateForm({ factory, account, owners, companyWallet, feeWallet, chain,
             </Callout>
           ) : paysItself ? (
             <Callout tone="bad" title="A payout wallet is the project's own address">
-              The company wallet or the fee wallet is <span className="mg-mono">{preflight.data}</span>, the address this project will have. Money paid there could never leave. Enter a wallet instead.
+              The company wallet or the fee wallet is <span className="mg-mono">{preflight.data}</span>, the address this project will have. Funds paid there could never leave. Enter a wallet instead.
             </Callout>
           ) : (
             <Callout tone="ok" title="Ready to create">

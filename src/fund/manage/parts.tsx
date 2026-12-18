@@ -34,7 +34,7 @@ export function MoneyMap() {
         <span className="mg-label">Held by the project</span>
         <strong className="mg-num">{v.amount(total)}</strong>
       </div>
-      <div className="mg-map-bar" role="img" aria-label="The project's money by purpose">
+      <div className="mg-map-bar" role="img" aria-label="The project's funds by purpose">
         {total > 0n &&
           parts
             .filter((x) => !x.empty)

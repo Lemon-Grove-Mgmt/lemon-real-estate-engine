@@ -5,7 +5,7 @@
 // money on from it. Only this site's trusted owners and addresses that
 // already own a wallet see the page (Manage.tsx). Investors who come on
 // their own are unaffected: they invest from their own wallet as before.
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { encodeFunctionData, erc20Abi, isAddress, parseEventLogs, zeroAddress, type Address } from 'viem';
 import { usePublicClient } from 'wagmi';
@@ -17,6 +17,9 @@ import { count } from './actions';
 import { ActionButton, Addr, AmountInput, Badge, Callout, Card, Empty, Field, Skeleton, TipButton, TipLink, checkAmount, notAWallet } from './ui';
 import { useV } from './view';
 
+/** Wallets shown before "Show more". */
+const PAGE = 50;
+
 type Mode = 'approve' | 'fund' | 'deposit' | 'payout' | 'reference';
 interface Row {
   wallet: Address;
@@ -25,7 +28,8 @@ interface Row {
 }
 
 const HELP = {
-  page: 'A wallet here is a small contract that holds one investor’s money. Your connected address owns it and is the only one that can move what is in it. The project treats it like any other investor: it is approved, deposits, and is paid interest and principal.',
+  find: 'Type a whole reference and its wallet is found in any browser: the address is worked out from it. Capitals count, so it is also tried in all capitals and in all lower case. Part of a reference, or a name, finds only the wallets named in this browser. An address, or part of one, always works.',
+  page: 'A wallet here is a small contract that holds one investor’s funds. Your connected address owns it and is the only one that can move what is in it. The project treats it like any other investor: it is approved, deposits, and is paid interest and principal.',
   reference: 'A code from your own records, such as INV-0001. The wallet’s address is worked out from it, so the same code always gives the same wallet, and it can’t be changed afterwards. It also becomes the wallet’s name in this browser, which you can change. Don’t use a person’s name.',
   name: 'What this browser calls the wallet. It starts as the reference the wallet was created from. Changing it sends nothing and changes nothing about the wallet. It is saved in this browser only.',
 };
@@ -40,6 +44,12 @@ export function Wallets() {
   const { labelOf, save } = useWalletLabels(v.chain.id, factory);
   const [open, setOpen] = useState<{ wallet: Address; mode: Mode } | null>(null);
   const [find, setFind] = useState('');
+  const [limit, setLimit] = useState(PAGE);
+  // A reference typed in full finds its wallet in any browser: the address is worked out from it.
+  const typed = find.trim();
+  // Capitals count in a reference, so the text is also tried in all capitals and in all lower case.
+  const tries = typed.length > 64 || isAddress(typed) ? [] : [...new Set([typed, typed.toUpperCase(), typed.toLowerCase()])].filter(Boolean);
+  const made = useQueries({ queries: tries.map((t) => predictQuery(client, factory, v.account, t)) });
 
   if (!factory) return null;
   if (!v.account)
@@ -54,8 +64,18 @@ export function Wallets() {
   const close = () => setOpen(null);
   const all = rows.data ?? [];
   const q = find.trim().toLowerCase();
-  const shown = q ? all.filter((r) => r.wallet.toLowerCase().includes(q) || (labelOf(r.wallet) ?? '').toLowerCase().includes(q)) : all;
+  const hit = tries.map((t, i) => ({ ref: t, row: made[i]?.data ? all.find((r) => same(r.wallet, made[i].data!.address)) : undefined })).find((h) => h.row);
+  const exact = hit?.row ?? null;
+  // The reference as it was entered at creation, which may differ from what was typed in capitals only.
+  const ref = hit?.ref ?? typed;
+  const checking = made.some((m) => m.isFetching);
+  const partial = q ? all.filter((r) => r.wallet.toLowerCase().includes(q) || (labelOf(r.wallet) ?? '').toLowerCase().includes(q)) : all;
+  const shown = exact ? [exact, ...partial.filter((r) => !same(r.wallet, exact.wallet))] : partial;
+  const exactNamed = exact ? labelOf(exact.wallet) : null;
   const more = (owned.data?.count ?? 0n) - BigInt(wallets.length);
+  const raising = !v.s.closed && !v.s.filled && !v.s.killed && !v.s.paused;
+  // A long list is shown a page at a time; the filter searches all of it.
+  const page = shown.slice(0, limit);
 
   return (
     <div className="mg-stack">
@@ -86,23 +106,41 @@ export function Wallets() {
                 </Callout>
               </div>
             )}
-            {all.length > 6 && (
-              <div className="mg-pad">
-                <Field label="Find a wallet" hint={q ? `${shown.length} of ${all.length} shown.` : undefined}>
-                  {(id, d) => <input id={id} aria-describedby={d} className="mg-input" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder="Name or address" autoComplete="off" spellCheck={false} />}
-                </Field>
-              </div>
-            )}
+            <div className="mg-pad">
+              <Field
+                label="Find a wallet"
+                help={HELP.find}
+                hint={
+                  !q
+                    ? 'Type a reference, a name or an address.'
+                    : exact
+                      ? `${ref === typed ? '' : 'Found with other capitals. '}${ref} is the reference ${exactNamed ? `${exactNamed === ref ? 'and name ' : ''}of the first wallet below` : 'the first wallet below was created from'}.${shown.length > 1 ? ` ${shown.length} of ${all.length} shown.` : ''}`
+                      : `${shown.length} of ${all.length} shown.`
+                }
+              >
+                {(id, d) => <input id={id} aria-describedby={d} className="mg-input" type="search" value={find} onChange={(e) => { setFind(e.target.value); setLimit(PAGE); }} placeholder="INV-0001, a name, or 0x…" autoComplete="off" spellCheck={false} />}
+              </Field>
+              {exact && exactNamed !== ref && (
+                <div className="mg-wallet-find-act">
+                  <TipButton tip="Saves this reference as the wallet’s name in this browser. Nothing is sent." className="mg-btn mg-quiet mg-small" onClick={() => save(exact.wallet, ref)}>
+                    {exactNamed ? 'Rename' : 'Name'} it {ref.length > 24 ? `${ref.slice(0, 24)}…` : ref}
+                  </TipButton>
+                  {exactNamed && <span className="mg-muted mg-small-text">Now named {exactNamed}.</span>}
+                </div>
+              )}
+            </div>
             {shown.length === 0 ? (
-              <Empty title="No wallet matches">Check the name or address. Names are only known in the browser they were saved in.</Empty>
+              <Empty title="No wallet matches">
+                {checking ? 'Checking whether that is a wallet’s reference…' : 'Part of a reference only finds wallets named in this browser. Type the whole reference to find its wallet anywhere. A reference in mixed capitals, such as Inv-0001, has to be typed exactly.'}
+              </Empty>
             ) : (
               <ul className="mg-wallets">
-                {shown.map((r) => {
+                {page.map((r) => {
                   const label = labelOf(r.wallet);
                   const here = invested(r.wallet);
                   const mode = open && same(open.wallet, r.wallet) ? open.mode : null;
                   // The step this wallet is waiting for is the filled button.
-                  const next: Mode = r.class === 0 ? 'approve' : r.balance > 0n ? 'deposit' : 'fund';
+                  const next: Mode | null = !raising ? (r.balance > 0n ? 'payout' : null) : r.class === 0 ? 'approve' : r.balance > 0n ? 'deposit' : 'fund';
                   const act = (m: Mode, text: string, tip: string) => (
                     <TipButton tip={tip} className={`mg-btn mg-small${m === next ? '' : ' mg-quiet'}`} onClick={() => toggle(r.wallet, m)}>
                       {text}
@@ -142,9 +180,9 @@ export function Wallets() {
                       </dl>
                       <div className="mg-wallet-actions">
                         {r.class === 0 && act('approve', 'Approve', 'Approves this wallet as an investor on this project.')}
-                        {act('fund', 'Add money', `Sends ${v.token.symbol} from the connected address to this wallet, ready to deposit.`)}
-                        {act('deposit', 'Deposit', 'Deposits money the wallet holds into this project.')}
-                        {act('payout', 'Pay out', 'Sends money the wallet holds to another address, such as the investor’s own.')}
+                        {act('fund', 'Add funds', `Sends ${v.token.symbol} from the connected address to this wallet, ready to deposit.`)}
+                        {act('deposit', 'Deposit', 'Deposits funds the wallet holds into this project.')}
+                        {act('payout', 'Pay out', 'Sends funds the wallet holds to another address, such as the investor’s own.')}
                       </div>
                       {mode && (
                         <Opened key={mode}>
@@ -159,6 +197,16 @@ export function Wallets() {
                   );
                 })}
               </ul>
+            )}
+            {shown.length > page.length && (
+              <div className="mg-pad mg-wallet-more">
+                <TipButton tip="Shows the next wallets in the list." className="mg-btn mg-quiet mg-small" onClick={() => setLimit(limit + PAGE)}>
+                  Show {Math.min(PAGE, shown.length - page.length)} more
+                </TipButton>
+                <span className="mg-muted mg-small-text">
+                  {page.length} of {shown.length} shown
+                </span>
+              </div>
             )}
           </>
         )}
@@ -262,7 +310,7 @@ function CreateWallet({
           hint={
             at && !exists ? (
               <>
-                Its address will be <span className="mg-mono mg-break">{at}</span>. It can be approved, and sent money, before it is created.
+                Its address will be <span className="mg-mono mg-break">{at}</span>. It can be approved, and sent funds, before it is created.
               </>
             ) : (
               'A code from your own records, such as INV-0001. Not a person’s name. Capital letters count: inv-0001 is a different wallet.'
@@ -296,7 +344,7 @@ function CreateWallet({
               // Saved first: a Safe only queues the transaction, and the wallet appears once its signers run it.
               save(wallet, ref);
               await ctx.send('Create the wallet', { address: v.walletFactory!, abi: walletFactoryAbi, functionName: 'createWalletDeterministic', args: [v.account!, saltFor(ref)] }, { noReason: FACTORY_REFUSED });
-              ctx.done(`Wallet ${ref} created at ${wallet}. Approve it as an investor next.`);
+              ctx.done(`Wallet ${ref} created at ${wallet}. It is in the list below.`);
             }}
             onDone={() => setReference('')}
           >
@@ -318,7 +366,7 @@ function CreateWallet({
           run={async (ctx) => {
             const rc = await ctx.send('Create the wallet', { address: v.walletFactory!, abi: walletFactoryAbi, functionName: 'createWallet', args: [v.account!] }, { noReason: FACTORY_REFUSED });
             const made = parseEventLogs({ abi: walletFactoryAbi, eventName: 'WalletCreated', logs: rc.logs }).find((l) => same(l.address, v.walletFactory!));
-            ctx.done(made ? `Wallet created at ${made.args.wallet}. Note the address, then approve it as an investor.` : 'Wallet created. It is in the list below.');
+            ctx.done(made ? `Wallet created at ${made.args.wallet}. Note the address: it is in the list below.` : 'Wallet created. It is in the list below.');
           }}
         >
           Create without a reference
@@ -374,7 +422,7 @@ function AddMoney({ row, label, onDone }: { row: Row; label: string | null; onDo
   const reason = have === 0n ? `The connected address holds no ${v.token.symbol}.` : error ? 'Fix the amount above.' : !amount ? 'Enter an amount.' : undefined;
   return (
     <div className="mg-subpanel">
-      <h3>Add money to {named(label, row.wallet)}</h3>
+      <h3>Add funds to {named(label, row.wallet)}</h3>
       <div className="mg-form-row">
         <Field label="Amount" error={error} hint={have === undefined ? undefined : `Sent from the connected address, which holds ${v.amount(have)}. It stays in the wallet until you deposit it.`}>
           {(id, d) => <AmountInput id={id} describedBy={d} value={text} onChange={setText} max={have} />}
@@ -382,7 +430,7 @@ function AddMoney({ row, label, onDone }: { row: Row; label: string | null; onDo
       </div>
       <div className="mg-row-wrap">
         <ActionButton
-          title="Add money to the investor wallet"
+          title="Add funds to the investor wallet"
           tip={`Sends the amount of ${v.token.symbol} from the connected address to this wallet.`}
           disabled={Boolean(reason)}
           reason={reason}
@@ -392,7 +440,7 @@ function AddMoney({ row, label, onDone }: { row: Row; label: string | null; onDo
           }}
           onDone={onDone}
         >
-          Add money
+          Add funds
         </ActionButton>
         <TipButton tip="Closes this form." onClick={onDone}>
           Cancel
@@ -429,7 +477,7 @@ function Deposit({ row, label, onDone }: { row: Row; label: string | null; onDon
       <h3>Deposit from {named(label, row.wallet)}</h3>
       {!open && <Callout tone="warn">Deposits aren't accepted right now (the raise is closed, filled, paused or stopped).</Callout>}
       <div className="mg-form-row">
-        <Field label="Amount" error={error} hint={`The wallet holds ${v.amount(row.balance)}. ${row.class === 0 ? 'It isn’t approved as an investor on this project yet.' : `It invests as a ${CLASS_NAMES[row.class]} investor.`}`}>
+        <Field label="Amount" error={error} hint={`The wallet holds ${v.amount(row.balance)}. ${row.class === 0 ? 'It isn’t approved as an investor on this project yet.' : `It invests as ${row.class === 2 ? 'an' : 'a'} ${CLASS_NAMES[row.class]} investor.`}`}>
           {(id, d) => <AmountInput id={id} describedBy={d} value={text} onChange={setText} max={max} />}
         </Field>
       </div>
@@ -470,20 +518,25 @@ function Deposit({ row, label, onDone }: { row: Row; label: string | null; onDon
   );
 }
 
+const toOk0 = (dest: string, off: string | undefined) => isAddress(dest) && !off;
+
 function PayOut({ row, label, onDone }: { row: Row; label: string | null; onDone: () => void }) {
   const v = useV();
+  const walletName = useInvestorWalletName();
   const [to, setTo] = useState('');
   const [text, setText] = useState('');
   const [amount, error] = checkAmount(v, text, { max: row.balance, maxLabel: 'the wallet holds' });
   const dest = to.trim();
-  const toOff = notAWallet(v, to) ?? (isAddress(dest) && same(dest, row.wallet) ? "That's this wallet's own address." : undefined);
-  const toOk = isAddress(dest) && !toOff;
+  const toOff = notAWallet(v, to) ?? (isAddress(dest) && same(dest, row.wallet) ? "That's this wallet's own address." : isAddress(dest) && same(dest, zeroAddress) ? "That's the empty address: funds sent there are lost." : undefined);
+  // Paying one investor's wallet from another's is allowed, but it is more often a slip than meant.
+  const other = toOk0(dest, toOff) ? walletName(dest) : null;
+  const toOk = toOk0(dest, toOff);
   const reason = row.balance === 0n ? `The wallet holds no ${v.token.symbol}.` : !toOk ? (toOff ?? 'Enter the address to pay.') : error ? 'Fix the amount above.' : !amount ? 'Enter an amount.' : undefined;
   return (
     <div className="mg-subpanel">
       <h3>Pay out from {named(label, row.wallet)}</h3>
       <div className="mg-form-row">
-        <Field label="Pay to" error={toOff ?? (dest && !isAddress(dest) ? "That isn't a wallet address." : undefined)} hint="The investor's own address, or wherever this money is going.">
+        <Field label="Pay to" error={toOff ?? (dest && !isAddress(dest) ? "That isn't a wallet address." : undefined)} hint={other ? `That's another investor wallet: ${other.replace(/^Your/, 'your')}. Check this is meant.` : "The investor's own address, or wherever this funds is going."}>
           {(id, d) => <input id={id} aria-describedby={d} className="mg-input mg-mono" value={to} onChange={(e) => setTo(e.target.value)} placeholder="0x…" autoComplete="off" spellCheck={false} />}
         </Field>
         <Field label="Amount" error={error} hint={`The wallet holds ${v.amount(row.balance)}.`}>
@@ -501,6 +554,7 @@ function PayOut({ row, label, onDone }: { row: Row; label: string | null; onDone
             body: (
               <p>
                 <strong>{amount ? v.amount(amount) : ''}</strong> leaves {named(label, row.wallet)} for <strong className="mg-mono mg-break">{dest}</strong>. A payment to the wrong address can't be taken back.
+                {other ? ` This address is another investor wallet (${other.replace(/^Your/, 'your')}).` : ''}
               </p>
             ),
           }}

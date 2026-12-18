@@ -46,14 +46,14 @@ export function Overview() {
             label="Payments"
             help={H.payments}
             tone={d.waiting ? 'bad' : d.current ? 'ok' : 'warn'}
-            value={d.waiting ? 'Waiting for money' : s.depositCount === 0n ? 'No deposits yet' : v.nextDue === NONE ? 'None scheduled' : d.current ? 'Current' : 'Due now'}
+            value={d.waiting ? 'Waiting for funds' : s.depositCount === 0n ? 'No deposits yet' : v.nextDue === NONE ? 'None scheduled' : d.current ? 'Current' : 'Due now'}
             sub={v.nextDue !== NONE && d.current ? `Next due ${relative(v.nextDue, v.now)}` : d.waiting ? `Deposit #${s.blockedFrom} waiting` : undefined}
           />
         </Card>
       </div>
 
       <div className="mg-grid-split">
-        <Card title="Where the money is" help={H.money} subtitle="Live balances by purpose.">
+        <Card title="Where the funds are" help={H.money} subtitle="Live balances by purpose.">
           <MoneyMap />
           <div className="mg-grid-2 mg-gap-top">
             <Reserve label="Interest reserve" have={s.interestReserve} target={s.interestTarget} />

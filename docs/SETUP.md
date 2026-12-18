@@ -166,7 +166,7 @@ things are set up once for the whole org, not per client:
    `walletFactory` is optional: real-estate-fund's WalletFactory, for a
    company that holds funds for its investors and wants one address for
    each of them. With it, a project on `/manage/` gets an **Investor
-   wallets** page (create a wallet, approve it, add money, deposit, pay
+   wallets** page (create a wallet, approve it, add funds, deposit, pay
    out) and `/portfolio/` shows the positions those wallets hold. The page
    shows only to the site's trusted owners and to an address that already
    owns a wallet. Investors who come on their own are unaffected. The
@@ -186,6 +186,10 @@ things are set up once for the whole org, not per client:
    address is worked out from it, so it can't be changed afterwards. It
    also becomes the wallet's name on the page, which the owner can change
    at any time; names are remembered in that browser only. Keep the list of references in the company's own records.
+   On another computer, typing a whole reference in **Find a wallet** shows
+   its wallet and offers to name it (all capitals or all lower case is
+   also tried); part of a reference only finds
+   wallets already named in that browser.
    A wallet can also be created without a reference: the factory then
    picks its address, which can't be worked out again from a reference, so
    the company has to record the address itself.
