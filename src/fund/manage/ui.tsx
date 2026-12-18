@@ -293,8 +293,8 @@ function SegmentButton({ pressed, tip, onClick, children }: { pressed: boolean; 
 // ---------- Jobs: one or more transactions and what they did ----------
 
 export interface JobCtx {
-  /** Send one of the project's transactions. `pulls`: it takes this much of the token (approved first if needed). */
-  send: (label: string, call: Omit<Call, 'address' | 'abi'> & Partial<Pick<Call, 'address' | 'abi'>>, opts?: { pulls?: bigint }) => Promise<TransactionReceipt>;
+  /** Send one of the project's transactions. `pulls`: it takes this much of the token (approved first if needed). `noReason`: what to say when it is refused without a reason. */
+  send: (label: string, call: Omit<Call, 'address' | 'abi'> & Partial<Pick<Call, 'address' | 'abi'>>, opts?: { pulls?: bigint; noReason?: string }) => Promise<TransactionReceipt>;
   /** The closing line, shown when the job finishes. */
   done: (summary: string) => void;
 }
@@ -325,7 +325,7 @@ export function useJob() {
             amount,
             approve: opts.pulls ? { token: v.token.address, amount: opts.pulls, label: `Allow ${v.amount(opts.pulls)}` } : undefined,
             toast,
-            noReason: v.u.poolPaused ? POOL_PAUSED_FAILED : undefined,
+            noReason: opts.noReason ?? (v.u.poolPaused ? POOL_PAUSED_FAILED : undefined),
           });
           if (!receipt) throw new Queued();
           return receipt;

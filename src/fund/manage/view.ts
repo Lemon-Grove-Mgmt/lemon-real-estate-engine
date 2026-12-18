@@ -119,6 +119,8 @@ export interface View {
   can: (need: Need | null) => boolean;
   /** Whether this site lists projects a wallet owns (its trusted owners). */
   trustsOwner: (wallet: string) => boolean;
+  /** The site's WalletFactory for investor wallets, if it has one. */
+  walletFactory: Address | null;
 }
 
 export type ViewState = { status: 'loading' } | { status: 'untrusted'; reason: string } | { status: 'error'; error: unknown } | { status: 'ready'; v: View };
@@ -165,6 +167,7 @@ export function useView(listing: Listing, trust: Trust, chain: Chain): ViewState
       chain,
       account,
       trustsOwner: (wallet) => isTrustedOwner(trust, wallet),
+      walletFactory: trust.walletFactory ?? null,
       token,
       cycle: cycleDuration,
       s,
@@ -196,7 +199,7 @@ export const useV = () => useContext(ViewContext);
 export type Health = 'ok' | 'due' | 'attention' | 'late' | 'repaid';
 export const HEALTH_LABEL: Record<Health, string> = { ok: 'On track', due: 'Payments due', attention: 'Needs attention', late: 'Late', repaid: 'Fully repaid' };
 
-export type Section = 'overview' | 'raise' | 'investors' | 'earnings' | 'surplus' | 'repayment' | 'activity' | 'settings';
+export type Section = 'overview' | 'raise' | 'investors' | 'wallets' | 'earnings' | 'surplus' | 'repayment' | 'activity' | 'settings';
 
 /** Actions a task runs in one click (no input needed). */
 export type QuickAction =
@@ -317,7 +320,7 @@ export function derive(v: View): Derived {
     t.push({
       id: 'waiting',
       severity: 'critical',
-      title: `Interest payment waiting (deposit #${s.blockedFrom}): the money is in`,
+      title: `Interest payment waiting (deposit #${s.blockedFrom}): the funds are in`,
       detail: 'The interest reserve and earnings cover it now. Pay investors to catch up, oldest deposit first.',
       amount: v.backlog || undefined,
       quick: { action: 'payInvestors', label: 'Pay investors' },
@@ -328,8 +331,8 @@ export function derive(v: View): Derived {
     t.push({
       id: 'waiting',
       severity: 'critical',
-      title: `Interest payment waiting for money (deposit #${s.blockedFrom})`,
-      detail: `Its next cycle needs ${amount(stuck.short)} more than the interest reserve and earnings hold. ${everything}Collect pool earnings or add money, then pay investors. Nothing is skipped or forgiven.`,
+      title: `Interest payment waiting for funds (deposit #${s.blockedFrom})`,
+      detail: `Its next cycle needs ${amount(stuck.short)} more than the interest reserve and earnings hold. ${everything}Collect pool earnings or add funds, then pay investors. Nothing is skipped or forgiven.`,
       amount: v.backlog || undefined,
       quick: collect,
       section: 'earnings',
@@ -385,8 +388,8 @@ export function derive(v: View): Derived {
       severity: 'critical',
       title: many ? `${matured.length} deposits have matured and aren't repaid` : `Deposit #${head.id} has matured and isn't repaid`,
       detail: funded
-        ? `The repayment fund covers deposit #${head.id}, but its interest is waiting for money, which has to be paid before it can be repaid.${otherOverdue.length ? ` ${pastMaturity} too, and repaid after it.` : ''}`
-        : `The repayment fund is ${amount(short)} short. Add repayment money, split earnings to repayment, or renew ${many ? 'them' : 'the deposit'}.${many ? ` They're repaid oldest first: ${ids(matured)}.` : ''}`,
+        ? `The repayment fund covers deposit #${head.id}, but its interest is waiting for funds, which has to be paid before it can be repaid.${otherOverdue.length ? ` ${pastMaturity} too, and repaid after it.` : ''}`
+        : `The repayment fund is ${amount(short)} short. Add repayment funds, split earnings to repayment, or renew ${many ? 'them' : 'the deposit'}.${many ? ` They're repaid oldest first: ${ids(matured)}.` : ''}`,
       amount: funded ? undefined : short,
       section: 'repayment',
       need: null,
@@ -408,7 +411,7 @@ export function derive(v: View): Derived {
       id: 'pool-paused',
       severity: 'info',
       title: 'The Loans pool is paused',
-      detail: 'Placing principal, collecting earnings, pool withdrawals and locking LEMX wait until it resumes. Paying investors, adding money, splits and repayments still work.',
+      detail: 'Placing principal, collecting earnings, pool withdrawals and locking LEMX wait until it resumes. Paying investors, adding funds, splits and repayments still work.',
       section: 'earnings',
       need: null,
     });
@@ -478,7 +481,7 @@ export function derive(v: View): Derived {
             id: `claim-${r.id}`,
             severity: 'info',
             title: `Pool withdrawal #${r.id} requested`,
-            detail: "It's waiting for the pool to fund it (the money is lent out). Nothing to do yet.",
+            detail: "It's waiting for the pool to fund it (the funds are lent out). Nothing to do yet.",
             amount: r.amount,
             section: 'repayment',
             need: null,
@@ -536,18 +539,18 @@ export function derive(v: View): Derived {
     if (s.devBalance > 0n && s.mgmtFeeDeferred === 0n && !s.paused)
       t.push({ id: 'dev', severity: 'action', title: 'Development funds available', detail: 'Withdraw them to the company wallet.', amount: s.devBalance, section: 'surplus', need: 'MANAGER_ROLE' });
     if (s.compoundPending > 0n && !compounding)
-      t.push({ id: 'compound', severity: 'action', title: 'Money set aside to buy LEMX', detail: lemxMarket(u) > 0n ? 'Start the LEMX purchase.' : 'Start the LEMX purchase once the price feed has a LEMX price again.', amount: s.compoundPending, section: 'surplus', need: 'MANAGER_ROLE' });
+      t.push({ id: 'compound', severity: 'action', title: 'Funds set aside to buy LEMX', detail: lemxMarket(u) > 0n ? 'Start the LEMX purchase.' : 'Start the LEMX purchase once the price feed has a LEMX price again.', amount: s.compoundPending, section: 'surplus', need: 'MANAGER_ROLE' });
   }
 
   // Warnings.
   if (s.mgmtFeeDeferred > 0n && !owing)
-    t.push({ id: 'deferred', severity: 'info', title: 'Management fees deferred', detail: "Fees the management reserve couldn't cover. They're paid from it first, once payments are current and it has money; until then development withdrawals wait. Add money or pool earnings refill it.", amount: s.mgmtFeeDeferred, section: 'earnings', need: null });
+    t.push({ id: 'deferred', severity: 'info', title: 'Management fees deferred', detail: "Fees the management reserve couldn't cover. They're paid from it first, once payments are current and it has funds; until then development withdrawals wait. Add funds or pool earnings refill it.", amount: s.mgmtFeeDeferred, section: 'earnings', need: null });
   if (s.interestReserve < s.interestTarget && !s.fullyRepaid && s.monthlyInterestOwed > 0n && !owing)
     t.push({
       id: 'reserve',
       severity: 'info',
       title: 'Interest reserve below target',
-      detail: `Holding ${amount(s.interestReserve)} of its ${amount(s.interestTarget)} target (two cycles of interest). Pool earnings or added money refill it.`,
+      detail: `Holding ${amount(s.interestReserve)} of its ${amount(s.interestTarget)} target (two cycles of interest). Pool earnings or added funds refill it.`,
       amount: s.interestTarget - s.interestReserve,
       section: 'earnings',
       need: null,

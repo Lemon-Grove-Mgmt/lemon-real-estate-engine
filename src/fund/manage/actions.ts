@@ -89,11 +89,11 @@ function paySummary(t: PayTally, v: View, current: boolean) {
   const fees = [
     t.feesPaid ? `${v.amount(t.feesPaid)} paid to the fee wallet` : '',
     t.deferredLeft
-      ? `${!t.deferred ? `${v.amount(t.deferredLeft)} still` : t.deferred === t.deferredLeft ? v.amount(t.deferred) : `${v.amount(t.deferred)} (${v.amount(t.deferredLeft)} in all)`} deferred until the management reserve has money`
+      ? `${!t.deferred ? `${v.amount(t.deferredLeft)} still` : t.deferred === t.deferredLeft ? v.amount(t.deferred) : `${v.amount(t.deferred)} (${v.amount(t.deferredLeft)} in all)`} deferred until the management reserve has funds`
       : '',
   ].filter(Boolean);
   if (fees.length) parts.push(`Management fees: ${fees.join('; ')}.`);
-  if (t.waiting) parts.push(`Deposit #${t.waiting.id} is waiting: its next cycle needs ${v.amount(t.waiting.short)} more. Add money or collect pool earnings, then pay again.`);
+  if (t.waiting) parts.push(`Deposit #${t.waiting.id} is waiting: its next cycle needs ${v.amount(t.waiting.short)} more. Add funds or collect pool earnings, then pay again.`);
   else parts.push(current ? 'Investors are current.' : 'More cycles are due: run it again.');
   return parts.join(' ');
 }

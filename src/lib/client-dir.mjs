@@ -91,6 +91,8 @@ function readFundConfig(fund) {
   if (fund.indexerUrl != null && !/^(https:\/\/|http:\/\/localhost[:/])/.test(fund.indexerUrl)) {
     fail('indexerUrl must be an https URL');
   }
+  // The fund repo's WalletFactory: investor wallets a company holds for its investors. Optional.
+  if (fund.walletFactory != null && !isAddress(fund.walletFactory)) fail('walletFactory must be a 0x address');
   // Only used until the site has FUND_OWNER set (readOwners).
   if (fund.trustedOwners != null && !(Array.isArray(fund.trustedOwners) && fund.trustedOwners.every(isAddress))) {
     fail('trustedOwners must be a list of 0x addresses');
@@ -106,5 +108,7 @@ function readFundConfig(fund) {
     companyWallet: envWallet('FUND_COMPANY_WALLET'),
     walletConnectProjectId: fund.walletConnectProjectId || '',
     indexerUrl: (fund.indexerUrl || '').replace(/\/+$/, ''),
+    /** The WalletFactory whose investor wallets /manage/ and /portfolio/ work with; null turns those screens off. */
+    walletFactory: fund.walletFactory || null,
   };
 }
