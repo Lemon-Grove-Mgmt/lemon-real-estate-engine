@@ -342,9 +342,10 @@ function ProjectLayout({
   const { address } = useAccount();
   const [linking, setLinking] = useState(false);
   // Investor wallets (Wallets.tsx) are the company's side of things: the page shows for this site's
-  // trusted owners, and for an address that already owns a wallet (one handed over to its investor, say).
+  // trusted owners, for an address the factory lets create wallets, and for one that already owns a
+  // wallet (one handed over to its investor, say).
   const owned = useOwnedWallets(trust.walletFactory, address, listing.project);
-  const showWallets = Boolean(trust.walletFactory && address && (isTrustedOwner(trust, address) || (owned.data?.count ?? 0n) > 0n));
+  const showWallets = Boolean(trust.walletFactory && address && (isTrustedOwner(trust, address) || owned.data?.canCreate === true || (owned.data?.count ?? 0n) > 0n));
   const nav = NAV.filter((n) => n.id !== 'wallets' || showWallets);
   const back = <BackLink />;
 
@@ -519,7 +520,7 @@ function ProjectLayout({
                 ) : (
                   <div className="mg-card">
                     <Empty title="Investor wallets are for this site’s owner" icon="!">
-                      {address ? 'The connected address isn’t one of this site’s owners and owns no investor wallet.' : 'Connect the owner’s wallet to see them.'}
+                      {address ? 'The connected address isn’t one of this site’s owners, can’t create investor wallets and owns none.' : 'Connect the owner’s wallet to see them.'}
                     </Empty>
                   </div>
                 ))}

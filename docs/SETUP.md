@@ -168,15 +168,17 @@ things are set up once for the whole org, not per client:
    each of them. With it, a project on `/manage/` gets an **Investor
    wallets** page (create a wallet, approve it, add funds, deposit, pay
    out) and `/portfolio/` shows the positions those wallets hold. The page
-   shows only to the site's trusted owners and to an address that already
-   owns a wallet. Investors who come on their own are unaffected. The
-   example is the BSC testnet factory; there is none on mainnet yet, so
-   leave it out there. Two things have to be true before an owner can
+   shows only to the site's trusted owners, to an address holding the
+   factory's creator role, and to an address that already owns a wallet. Investors who come on their own are unaffected. The
+   example is the BSC testnet factory; on mainnet (`chainId` 56) it is
+   `0x077785b9d103c17e454a163CD3510cf2ddD9729e`. Two things have to be true before an owner can
    create wallets:
 
    - The factory's admin has given the owner's address the creator role
      (`grantRole(keccak256("CREATOR_ROLE"), owner)` on the factory). Without
-     it the page says so and **Create wallet** stays off.
+     it the page says so and **Create wallet** stays off. The role alone
+     is enough to see the page: the address doesn't have to be one of the
+     site's trusted owners.
    - The owner's address is the one that will own the wallets. Whoever
      controls it controls every investor wallet, so use a multisig in
      production.
