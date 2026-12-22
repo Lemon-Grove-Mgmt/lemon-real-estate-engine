@@ -284,7 +284,42 @@ const feedAbi = parseAbi(['function getPrice(address token) view returns (uint25
 /** The SwapScheduler's swaps() (IProjectSwapScheduler in the fund repo). */
 const schedulerAbi = parseAbi([
   'function swaps(bytes32 swapId) view returns (address srcToken, address dstToken, uint256 srcLeft, uint256 dstTokenTotal, uint256 amountPerSwap, uint256 frequency, uint256 lastSwapTimestamp, uint256 completedSwaps, uint8 state, uint256 aggregateSrcTokenTotal, uint256 minPrice, uint256 maxPrice)',
+  'function uniswapV2Factory() view returns (address)',
+  'function uniswapV3Factory() view returns (address)',
+  'function getV3FeeTiers() view returns (uint24[])',
 ]);
+/** The exchange factories the scheduler buys through. */
+const exchangeAbi = parseAbi([
+  'function getPair(address a, address b) view returns (address)',
+  'function getPool(address a, address b, uint24 fee) view returns (address)',
+]);
+
+/**
+ * Whether the exchanges the scheduler uses have a market between two tokens,
+ * looked for as the scheduler does: a V2 pair, or a V3 pool at one of its fee
+ * tiers. Null when that can't be told (the sandbox's scheduler has no
+ * exchange, or a read failed), which isn't "no market".
+ */
+async function hasMarket(c: PublicClient, scheduler: Address, a: Address, b: Address): Promise<boolean | null> {
+  const [v2, v3, tiers] = await c.multicall({
+    allowFailure: true,
+    contracts: [
+      { address: scheduler, abi: schedulerAbi, functionName: 'uniswapV2Factory' },
+      { address: scheduler, abi: schedulerAbi, functionName: 'uniswapV3Factory' },
+      { address: scheduler, abi: schedulerAbi, functionName: 'getV3FeeTiers' },
+    ],
+  });
+  if (v2.status !== 'success' || v3.status !== 'success' || tiers.status !== 'success') return null;
+  const found = await c.multicall({
+    allowFailure: true,
+    contracts: [
+      ...(v2.result === zeroAddress ? [] : [{ address: v2.result, abi: exchangeAbi, functionName: 'getPair', args: [a, b] } as const]),
+      ...(v3.result === zeroAddress ? [] : tiers.result.map((fee) => ({ address: v3.result, abi: exchangeAbi, functionName: 'getPool', args: [a, b, fee] }) as const)),
+    ],
+  });
+  if (found.some((r) => r.status === 'success' && r.result !== zeroAddress)) return true;
+  return found.every((r) => r.status === 'success') ? false : null;
+}
 
 /** SwapState.Completed in the scheduler. */
 const SWAP_COMPLETED = 1;
@@ -303,7 +338,7 @@ export const upkeepQuery = (client: PublicClient | undefined, lens: Address, pro
     refetchInterval: REFRESH_MS,
     queryFn: async () => {
       const c = client!;
-      const [pool, scheduler, feed, lemx, nextPayoffId, count, activeSwapId, lemxHeld, factory] = await c.multicall({
+      const [pool, scheduler, feed, lemx, nextPayoffId, count, activeSwapId, lemxHeld, factory, usdt] = await c.multicall({
         allowFailure: false,
         contracts: [
           { address: project, abi: projectAbi, functionName: 'pool' },
@@ -315,8 +350,10 @@ export const upkeepQuery = (client: PublicClient | undefined, lens: Address, pro
           { address: project, abi: projectAbi, functionName: 'activeSwapId' },
           { address: project, abi: projectAbi, functionName: 'lemxHeld' },
           { address: project, abi: projectAbi, functionName: 'factory' },
+          { address: project, abi: projectAbi, functionName: 'usdt' },
         ],
       });
+      const market = hasMarket(c, scheduler, usdt, lemx).catch(() => null);
       const [minimum, pending, status, poolStatus, entries, feeReceiver, feeBps, bpsDenominator, helper, gasToken, depositUsd, withdrawUsd, open, flatFee, requestCount, overdue, lemxPrice, paused, version] =
         await c.multicall({
           allowFailure: true,
@@ -450,6 +487,8 @@ export const upkeepQuery = (client: PublicClient | undefined, lens: Address, pro
         overdue: ok(overdue),
         fees,
         lemxPrice: ok(lemxPrice),
+        /** Whether LEMX can be bought at all right now; null when that can't be told. */
+        lemxMarket: await market,
         /** The contract version, which is its factory's; null if the factory didn't say. */
         version: ok(version) as bigint | null,
         lemxLockable,

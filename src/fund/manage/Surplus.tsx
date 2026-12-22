@@ -11,7 +11,7 @@ import { closeLemxFee, closeLemxOff, feeFor, feeNote, lemxOutcome } from './acti
 import { DO, H } from './help';
 import { ActionButton, Addr, AmountInput, Badge, Bar, Callout, Card, ConfirmButton, Field, Kv, Kvs, Line, Stat, TipButton, checkAmount, duration, lowerFirst, relative } from './ui';
 import { OverFund, overFund } from './Repayment';
-import { lemxMarket, swapSlices, useD, useV } from './view';
+import { NO_LEMX_MARKET, lemxMarket, noLemxMarket, swapSlices, useD, useV } from './view';
 
 export function Surplus() {
   return (
@@ -51,7 +51,9 @@ function Split() {
   const [repay, setRepay] = useState('');
   const [dev, setDev] = useState('');
   const [comp, setComp] = useState('');
-  const vals = [repay, dev, comp].map((x) => parseAmount(x, v.token.decimals));
+  // Funds set aside for LEMX can only be used to buy it, so none are taken while it can't be bought.
+  const noMarket = noLemxMarket(v.u);
+  const vals = [repay, dev, noMarket ? '' : comp].map((x) => parseAmount(x, v.token.decimals));
   const invalid = vals.some((x) => x === null);
   const total = vals.reduce<bigint>((t, x) => t + (x ?? 0n), 0n);
   const over = total > net;
@@ -82,7 +84,7 @@ function Split() {
         <div className="mg-form">
           <SplitRow label="Repay investors" hint={s.fullyRepaid ? 'Fully repaid: nothing left to repay.' : 'Goes to the repayment fund (repaid first in, first out).'} value={repay} onChange={setRepay} onFill={() => fill(0)} disabled={s.fullyRepaid} />
           <SplitRow label="Development funds" hint="Can be withdrawn to the company wallet." value={dev} onChange={setDev} onFill={() => fill(1)} />
-          <SplitRow label="Buy LEMX" hint="Swapped to LEMX and locked in the pool." value={comp} onChange={setComp} onFill={() => fill(2)} />
+          <SplitRow label="Buy LEMX" hint={noMarket ? `${NO_LEMX_MARKET} Funds set aside for it could only wait there, so this is off until it has one.` : 'Swapped to LEMX and locked in the pool. Funds set aside for LEMX can’t be moved back.'} value={noMarket ? '' : comp} onChange={setComp} onFill={() => fill(2)} disabled={noMarket} />
           {over && <p className="mg-text-bad">The split is {v.amount(total - net)} more than the earnings available.</p>}
           {invalid && <p className="mg-text-bad">Enter amounts as numbers.</p>}
           <ActionButton
@@ -109,6 +111,9 @@ function Split() {
     </Card>
   );
 }
+
+/** The swap service refuses without a reason while it's paused. */
+const SWAPS_REFUSED = 'The swap service that buys LEMX refused it without saying why. It may be paused. Try again later.';
 
 function SplitRow({ label, hint, value, onChange, onFill, disabled }: { label: string; hint: string; value: string; onChange: (s: string) => void; onFill: () => void; disabled?: boolean }) {
   return (
@@ -293,10 +298,11 @@ function Compounding() {
                 <p>
                   What hasn't been swapped goes back to the funds set aside for LEMX. The LEMX bought so far is collected into the project. Locking it in the pool is a separate step, once there's at least the pool's minimum
                   {v.u.poolMinimum !== null && ` (${v.amount(v.u.poolMinimum)})`}.
+                  {sw.completed === 0n && ' No slice has filled yet: the cancel may be refused until one has.'}
                 </p>
               }
               run={async (ctx) => {
-                const rc = await ctx.send('Cancel the LEMX purchase', { functionName: 'cancelCompound', value: closeFee || undefined });
+                const rc = await ctx.send('Cancel the LEMX purchase', { functionName: 'cancelCompound', value: closeFee || undefined }, { noReason: SWAPS_REFUSED });
                 ctx.done(`Purchase cancelled. ${lemxOutcome(rc, v)}`.trim());
               }}
             />
@@ -341,8 +347,8 @@ function Compounding() {
         tip={DO.startLemx}
         need="MANAGER_ROLE"
         // The floor is set from the feed's price, so there's nothing to start from without one.
-        disabled={s.compoundPending === 0n || !market18}
-        reason={s.compoundPending === 0n ? 'Nothing is set aside. Split some earnings to LEMX first.' : 'The price feed has no LEMX price right now. Try again later.'}
+        disabled={s.compoundPending === 0n || !market18 || noLemxMarket(v.u)}
+        reason={noLemxMarket(v.u) ? `${NO_LEMX_MARKET} Funds set aside for it wait here until it has one.` : s.compoundPending === 0n ? 'Nothing is set aside. Split some earnings to LEMX first.' : 'The price feed has no LEMX price right now. Try again later.'}
         confirm={{
           label: 'Start buying',
           body: (
@@ -354,7 +360,7 @@ function Compounding() {
           ),
         }}
         run={async (ctx) => {
-          await ctx.send('Start buying LEMX', { functionName: 'startCompound' });
+          await ctx.send('Start buying LEMX', { functionName: 'startCompound' }, { noReason: SWAPS_REFUSED });
           ctx.done('LEMX purchase started.');
         }}
       >

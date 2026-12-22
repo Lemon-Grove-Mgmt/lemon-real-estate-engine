@@ -6,10 +6,14 @@ import { usePublicClient } from 'wagmi';
 import { erc20Abi, parseEventLogs, type Address, type Chain } from 'viem';
 import { projectAbi } from './abi';
 import type { Disclosures } from './disclosures';
+import { explain } from './errors';
 import { CLASS_NAMES, formatAmount, formatDuration, formatTime, parseAmount, fieldAmount, ratePercent, shortAddress, typedAmount } from './format';
 import { useRefreshProject, type ProjectData, type useWallet } from './queries';
 import { Rich, RichLine } from './Rich';
 import { newToast, useSend, useTxNote } from './tx';
+
+/** An allowance this large is a wallet's "unlimited" (or what's left of one), not an amount anyone chose. */
+const UNLIMITED = 2n ** 128n;
 
 type WalletData = NonNullable<ReturnType<typeof useWallet>['data']>;
 
@@ -39,7 +43,7 @@ export function LeftoverAllowance({ project, token, allowance }: { project: Addr
   if (allowance === 0n) return null;
   return (
     <p className="fp-sub fp-leftover">
-      This wallet still allows this project to take up to {formatAmount(allowance, token.decimals)} {token.symbol}, from an approval no investment used. Only an investment from this wallet can use it.{' '}
+      This wallet still allows this project to take {allowance >= UNLIMITED ? `any amount of ${token.symbol}` : `up to ${formatAmount(allowance, token.decimals)} ${token.symbol}`}, from an approval no investment used. Only an investment from this wallet can use it.{' '}
       <button
         type="button"
         className="fp-linkbtn"
@@ -121,7 +125,12 @@ export function InvestForm({ project, title, account, chain, token, cycleDuratio
       const toast = newToast();
       // The page's figures are up to 30 seconds old. If the wallet's investor type changed
       // meanwhile, the deposit would be recorded at another rate than the one shown and agreed to.
-      const typeNow = client ? await client.readContract({ address: project, abi: projectAbi, functionName: 'investorClass', args: [account] }) : wallet.investorClass;
+      const typeNow = client
+        ? await client.readContract({ address: project, abi: projectAbi, functionName: 'investorClass', args: [account] }).catch((e) => {
+            note(`Invest ${amount(fill)}`, explain(e), true, toast);
+            throw e;
+          })
+        : wallet.investorClass;
       if (typeNow !== wallet.investorClass) {
         const rateNow = typeNow === 1 ? config.usInterestRate : config.globalInterestRate;
         note(
