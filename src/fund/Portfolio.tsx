@@ -9,7 +9,7 @@ import type { Chain } from 'viem';
 import { useAccount, usePublicClient } from 'wagmi';
 import { formatAmount, shortAddress } from './format';
 import { ConnectPrompt } from './InvestPanel';
-import { NoIndexer } from './manage/ix';
+import { NoIndexer, ixStoppedAt, useIxStatus } from './manage/ix';
 import { PositionCard } from './PositionCard';
 import { positionsFor } from './positions';
 import { useSiteProjects } from './projects';
@@ -30,6 +30,7 @@ export default function Portfolio({ listings: linked, trust, chain }: Props) {
   const { address, isConnected } = useAccount();
   // The site's other projects are looked up once a wallet connects, each checked on chain like on /manage/.
   const { projects: listings, ixPending, ixError, unchecked } = useSiteProjects(unique, trust, chain.id, isConnected, false);
+  const stopped = ixStoppedAt(useIxStatus(isConnected).data) !== null;
   const now = useChainNow(0);
   // Investor wallets the connected address owns, on sites with a wallet factory.
   const owned = useOwnedWallets(trust.walletFactory, address);
@@ -138,6 +139,7 @@ export default function Portfolio({ listings: linked, trust, chain }: Props) {
       {loading && <p className="fp-muted">Loading your investments…</p>}
       {(failed || unchecked > 0) && <p className="fp-muted">Some projects couldn't load. Reload the page to try again.</p>}
       {Boolean(trust.walletFactory) && owned.isError && <p className="fp-muted">Your investor wallets couldn't be read right now, so investments held in them may be missing here. Reload the page to try again.</p>}
+      {stopped && !ixError && <p className="fp-muted">The list of projects without a page on this site is out of date right now, so a recent investment in one may be missing here. The investment itself is unaffected.</p>}
       {ixError && !(ixError instanceof NoIndexer) && <p className="fp-muted">Projects without a page on this site couldn't be looked up right now, so an investment in one may be missing here. Reload the page to try again.</p>}
       {!loading && !failed && !unchecked && groups.length === 0 && (
         <div className="fp">

@@ -3,6 +3,7 @@
 // failures around them.
 import { BaseError, ContractFunctionRevertedError, UserRejectedRequestError, decodeErrorResult, parseAbi } from 'viem';
 import { ROLE_NAME_BY_ID } from './roles';
+import { isUnreachable } from './stickyFallback';
 
 type Args = readonly unknown[];
 
@@ -47,8 +48,8 @@ const MESSAGES: Record<string, (a: Args, f: (v: unknown) => string) => string> =
 };
 
 /**
- * Errors from the pool, the token and the sandbox mocks, which come back
- * through the project's calls but aren't in its ABI. The sandbox pool
+ * Errors from the pool, the scheduler, the token and the sandbox mocks, which
+ * come back through the project's calls but aren't in its ABI. The sandbox pool
  * reverts Reverted("<name>") with the real pool's error names. Every pool
  * error is listed so it's named, not mistaken for a missing allowance.
  */
@@ -73,6 +74,10 @@ const OTHER_ERRORS = parseAbi([
   'error DepositModeMismatch()',
   'error BelowMinimumWithdrawal()',
   'error InvalidRecipient(address to)',
+  'error PriceStale(address token, uint256 lastUpdate)',
+  'error NoSwapRoute()',
+  'error TokenPairNotAllowed()',
+  'error NoSwappedTokens()',
   'error Reverted(string why)',
   'error BelowFloor(uint256 price, uint256 minPrice)',
   'error ERC20InsufficientBalance(address sender, uint256 balance, uint256 needed)',
@@ -88,6 +93,10 @@ const OTHER_MESSAGES: Record<string, string> = {
   NoEarningsAvailable: 'There are no pool earnings to collect.',
   SweepRequired: 'The pool has to process its earnings before they can be collected. Try again later.',
   NoPriceAvailable: "The pool's price feed has no price right now. Try again later.",
+  PriceStale: "The price feed's last price is too old to use. Try again once it updates.",
+  NoSwapRoute: 'LEMX has no market to buy it on right now, so the purchase can’t start. Nothing was changed.',
+  TokenPairNotAllowed: 'The swap service doesn’t allow this pair of tokens right now, so the purchase can’t start. Nothing was changed.',
+  NoSwappedTokens: 'No slice has filled yet, and the swap service only lets a purchase be cancelled after the first. If the market is below the floor, lower the floor so a slice can fill, then cancel.',
   NativeFeeTransferFailed: "The pool couldn't take its BNB fee. Try again.",
   UtilizationBelowThreshold: "The Loans pool isn't taking new deposits right now, because too little of it is lent out. Try again later.",
   LockDurationNotAvailable: "The Loans pool no longer offers this project's lock period, so it can't take this deposit.",
@@ -127,6 +136,9 @@ export function isAllowanceRefusal(e: unknown): boolean {
   return !other || other === 'ERC20InsufficientAllowance';
 }
 
+/** No network endpoint answered. */
+export const UNREACHABLE = "The network couldn't be reached. Check your connection and try again.";
+
 /** Why an action that calls the Loans pool can't run now. */
 export const POOL_PAUSED = 'The Loans pool is paused. This waits until it resumes.';
 /** A call that failed without a reason while the pool is paused: the Loans contracts carry no revert strings. */
@@ -152,16 +164,22 @@ export function explain(e: unknown, amount: (v: unknown) => string = String, noR
       if (other) {
         if (OTHER_MESSAGES[other]) return OTHER_MESSAGES[other];
         // No wording for it yet: keep the contract's name out of the page, and tell whoever is debugging.
-        console.warn(`The pool refused a call with ${other}.`);
+        console.warn(`The Loans contracts refused a call with ${other}.`);
         return 'The Loans pool refused it. Try again later.';
       }
       // A plain revert string, like a BEP20 token's. With no revert data the
       // "reason" is only the node's "execution reverted", which says nothing.
       if (revert.reason && revert.raw && revert.raw !== '0x') return `Refused: ${revert.reason}.`;
+      // A named error this file doesn't know: something refused it for its own reason.
+      if (revert.raw && revert.raw !== '0x') {
+        console.warn(`A contract refused a call with ${revert.raw.slice(0, 10)}.`);
+        return "One of the contracts this action uses refused it, without a reason this page can read. Nothing was changed.";
+      }
       // Token reverts can carry no reason at all (revert strings stripped).
       return noReason ?? "The transaction would fail. Check your balance and that you've allowed the amount.";
     }
     if (/insufficient funds/i.test(e.message)) return "This wallet doesn't have enough BNB for the network fee.";
+    if (e.walk(isUnreachable)) return UNREACHABLE;
     return e.shortMessage;
   }
   return e instanceof Error ? e.message : String(e);

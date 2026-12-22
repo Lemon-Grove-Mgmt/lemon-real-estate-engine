@@ -276,6 +276,10 @@ export const owedPrincipal = (v: { deposits: readonly Deposit[] }) => v.deposits
 /** LEMX per token from the price feed (USD per LEMX, 8 decimals), 18 decimals; 0 when there's no price. */
 export const lemxMarket = (u: UpkeepData) => (u.lemxPrice ? 10n ** 26n / u.lemxPrice : 0n);
 
+/** LEMX is known to have no market to buy it on, so a purchase would be refused. */
+export const noLemxMarket = (u: UpkeepData) => u.lemxMarket === false;
+export const NO_LEMX_MARKET = "LEMX has no market to buy it on right now.";
+
 /** Slices in the LEMX purchase: those done plus those its remaining USDT still covers. */
 export function swapSlices(swap: NonNullable<UpkeepData['swap']>) {
   const left = swap.amountPerSwap > 0n ? (swap.srcLeft + swap.amountPerSwap - 1n) / swap.amountPerSwap : 0n;
@@ -531,7 +535,7 @@ export function derive(v: View): Derived {
         id: 'split',
         severity: 'action',
         title: 'Earnings ready to split',
-        detail: s.fullyRepaid ? 'Split earnings between development funds and buying LEMX.' : 'Split earnings between repaying investors, development funds and buying LEMX.',
+        detail: `Split earnings between ${[...(s.fullyRepaid ? [] : ['repaying investors']), 'development funds', ...(noLemxMarket(u) ? [] : ['buying LEMX'])].join(', ').replace(/, ([^,]*)$/, ' and $1')}.`,
         amount: s.netEarnings,
         section: 'surplus',
         need: 'MANAGER_ROLE',
@@ -539,7 +543,11 @@ export function derive(v: View): Derived {
     if (s.devBalance > 0n && s.mgmtFeeDeferred === 0n && !s.paused)
       t.push({ id: 'dev', severity: 'action', title: 'Development funds available', detail: 'Withdraw them to the company wallet.', amount: s.devBalance, section: 'surplus', need: 'MANAGER_ROLE' });
     if (s.compoundPending > 0n && !compounding)
-      t.push({ id: 'compound', severity: 'action', title: 'Funds set aside to buy LEMX', detail: lemxMarket(u) > 0n ? 'Start the LEMX purchase.' : 'Start the LEMX purchase once the price feed has a LEMX price again.', amount: s.compoundPending, section: 'surplus', need: 'MANAGER_ROLE' });
+      t.push(
+        noLemxMarket(u)
+          ? { id: 'compound', severity: 'info', title: 'Funds set aside to buy LEMX', detail: `${NO_LEMX_MARKET} The purchase can start once it has one.`, amount: s.compoundPending, section: 'surplus', need: null }
+          : { id: 'compound', severity: 'action', title: 'Funds set aside to buy LEMX', detail: lemxMarket(u) > 0n ? 'Start the LEMX purchase.' : 'Start the LEMX purchase once the price feed has a LEMX price again.', amount: s.compoundPending, section: 'surplus', need: 'MANAGER_ROLE' },
+      );
   }
 
   // Warnings.

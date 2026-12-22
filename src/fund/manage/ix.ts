@@ -92,10 +92,15 @@ function useSteady<Q extends { data: unknown; error: Error | null }>(q: Q): Q {
   return !q.error && last.current ? ({ ...q, error: last.current, isError: true, isPending: false, status: 'error' } as Q) : q;
 }
 
-export function useIxStatus() {
+export function useIxStatus(enabled = true) {
   const base = useIndexerUrl();
-  return useSteady(useQuery({ queryKey: ['fund-ix', 'status', base], queryFn: () => get<IxStatus>(base, '/v1/status'), ...poll(base, 10_000), retry: false }));
+  return useSteady(useQuery({ queryKey: ['fund-ix', 'status', base], queryFn: () => get<IxStatus>(base, '/v1/status'), enabled: enabled && Boolean(base), ...poll(base, 10_000), retry: false }));
 }
+
+/** Longer than this without an update and the indexer has stopped, not just fallen behind. */
+const IX_STOPPED_MS = 10 * 60_000;
+/** When the indexer stopped updating (ms), or null while it keeps up or can't say. */
+export const ixStoppedAt = (s: IxStatus | undefined) => (s?.state?.updated_at && Date.now() - s.state.updated_at > IX_STOPPED_MS ? s.state.updated_at : null);
 
 /** Every project the indexer's factory has created, newest first. */
 export function useIxProjects(enabled = true, live = true) {

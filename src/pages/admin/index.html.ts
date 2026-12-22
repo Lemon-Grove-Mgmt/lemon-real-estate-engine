@@ -1,7 +1,7 @@
 // The CMS page. Served as a plain static file (Sveltia must not run inside a
 // framework page). The Sveltia version is whatever the engine's lockfile pins.
 import type { APIRoute } from 'astro';
-import { sveltiaVersion as version } from '../../cms/sveltia-pkg.mjs';
+import { sveltiaIntegrity as integrity, sveltiaVersion as version } from '../../cms/sveltia-pkg.mjs';
 
 export const GET: APIRoute = () =>
   new Response(
@@ -12,7 +12,7 @@ export const GET: APIRoute = () =>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>Editor</title>
-    <script src="https://unpkg.com/@sveltia/cms@${version}/dist/sveltia-cms.js"></script>
+    <script src="https://unpkg.com/@sveltia/cms@${version}/dist/sveltia-cms.js" integrity="${integrity}" crossorigin="anonymous"></script>
   </head>
   <body></body>
 </html>

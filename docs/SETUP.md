@@ -308,6 +308,7 @@ Only a site in **another** Cloudflare account needs a deploy hook:
 
 - [ ] Site loads at its live address, including a listing page and `/about/`
 - [ ] `https://<site>/admin/` → **Sign in with GitHub** works for you and the client
+- [ ] `curl -sI https://<site>/` shows a `content-security-policy` header
 - [ ] Save a small edit, and it's live within about two minutes
 - [ ] With a `fund` block: the site's domains are in the indexer's
       `DASHBOARD_ORIGIN` (when it has an `indexerUrl`), and a wallet
@@ -405,6 +406,10 @@ their browser, not on our servers.
 | A trusted owner doesn't see **New project** on `/manage/` | Their wallet isn't the owner wallet the site was built with. Check `FUND_OWNER` on the Pages project (or `fund.trustedOwners` on a site without it), then rebuild |
 | A new project doesn't show on `/manage/` in another browser | The indexer hasn't listed it yet, or the site has no `indexerUrl`. It shows once a listing links to it |
 | A trusted owner's project doesn't show on `/manage/` | It was created by a wallet that isn't the owner wallet (the fund dashboard's operator wallet, say). `/manage/` only finds projects the owner wallet created; link it from a listing instead |
+| `/manage/` says the fund indexer stopped updating | The indexer Worker for that chain isn't reading new blocks: check its logs and its RPC endpoints (`RPC_URLS`) in real-estate-fund. Balances and actions don't depend on it |
+| Buy LEMX is off, saying LEMX has no market | The exchanges the swap service uses have no USDT/LEMX market. It turns on by itself once one exists |
+| The site won't show inside another site's frame | On purpose: every build sends headers that allow only the site itself and, with a `fund` block, Safe{Wallet} (`scripts/security-headers.mjs`). A client's own `public/_headers` adds to them, it can't loosen them |
+| `/admin/` stays blank, and the browser console says the script failed its integrity check | The CDN's copy of the editor isn't the one in the lockfile, so the browser refused it. Don't remove the check: find out why the file changed |
 | A manage page button says the pool's BNB fee can't be priced | The pool's price feed has no BNB price right now, so the fee can't be quoted. Try again later, or ask the Loans team to check the feed |
 | A linked listing says "Investing isn't available for this project" | The project failed the link check. The browser console says which part: not a fund project on this network, a factory missing from `fund.factories`, or an owner who isn't the site's owner wallet |
 

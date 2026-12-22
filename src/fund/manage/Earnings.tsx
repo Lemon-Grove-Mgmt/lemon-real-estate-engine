@@ -12,7 +12,7 @@ import { InfoTip } from './Tip';
 import { SnapshotChart } from './parts';
 import { DO, H } from './help';
 import { ActionButton, AmountInput, Bar, Callout, Card, Dated, Field, Kv, Kvs, Stat, TipButton, checkAmount, lowerFirst, relative } from './ui';
-import { nextUnlock, toCollect, useD, useV, type State } from './view';
+import { NO_LEMX_MARKET, nextUnlock, noLemxMarket, toCollect, useD, useV, type State } from './view';
 
 export function Earnings() {
   return (
@@ -173,6 +173,8 @@ function Reserves() {
   const [f, fErr] = checkAmount(v, fundAmt);
   // fund() refuses the repayment fund and waiting principal once fully repaid (after pulling the token, so say it first).
   const closedBucket = (i: number) => s.fullyRepaid && (BUCKETS[i] === 'Repayment fund' || BUCKETS[i] === 'Principal waiting to be placed');
+  // Funds set aside for LEMX can only be used to buy it.
+  const noMarket = (i: number) => BUCKETS[i] === 'Set aside for LEMX' && noLemxMarket(v.u);
   const w = a ? waterfall(a, s) : null;
   return (
     <Card title="Reserves" help={H.reservesCard} subtitle="Investor interest is protected by a reserve of two cycles, and management fees by one cycle (plus anything deferred).">
@@ -227,7 +229,7 @@ function Reserves() {
                 {(id) => (
                   <select id={id} className="mg-input" value={bucket} onChange={(e) => setBucket(Number(e.target.value))}>
                     {BUCKETS.map((b, i) => (
-                      <option key={b} value={i} disabled={closedBucket(i)}>
+                      <option key={b} value={i} disabled={closedBucket(i) || noMarket(i)}>
                         {b}
                       </option>
                     ))}
@@ -243,8 +245,8 @@ function Reserves() {
               quiet
               title={`Fund ${lowerFirst(BUCKETS[bucket])}`}
               tip={DO.fundBucket}
-              disabled={!f || closedBucket(bucket)}
-              reason={closedBucket(bucket) ? 'Every deposit has been repaid, so this bucket takes no more funds.' : 'Enter an amount.'}
+              disabled={!f || closedBucket(bucket) || noMarket(bucket)}
+              reason={noMarket(bucket) ? NO_LEMX_MARKET : closedBucket(bucket) ? 'Every deposit has been repaid, so this bucket takes no more funds.' : 'Enter an amount.'}
               run={async (ctx) => {
                 await ctx.send(`Fund ${lowerFirst(BUCKETS[bucket])}`, { functionName: 'fund', args: [bucket, f!] }, { pulls: f! });
                 ctx.done(`Added ${v.amount(f!)} to ${lowerFirst(BUCKETS[bucket])}.`);
