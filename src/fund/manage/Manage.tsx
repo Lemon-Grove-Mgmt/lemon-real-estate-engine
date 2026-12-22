@@ -21,7 +21,7 @@ import { CreateProject, LinkToListing } from './Create';
 import { Earnings } from './Earnings';
 import { InvestorDetail } from './InvestorDetail';
 import { Investors } from './Investors';
-import { ixProblem, useIndexerUrl, useIxStatus } from './ix';
+import { ixProblem, ixStoppedAt, useIndexerUrl, useIxStatus } from './ix';
 import { Overview } from './Overview';
 import { Raise } from './Raise';
 import { Repayment } from './Repayment';
@@ -185,6 +185,7 @@ function Home({ listings, trust, ixError, unchecked }: { listings: Listing[]; tr
   const shown = showMine ? mine : all;
   const loading = listings.some((_, i) => links[i].isPending) || (showMine && all.some(({ i }) => roles[i].isPending));
   const owner = isTrustedOwner(trust, address);
+  const stopped = ixStoppedAt(useIxStatus().data);
 
   return (
     <div className="mg-home">
@@ -255,6 +256,11 @@ function Home({ listings, trust, ixError, unchecked }: { listings: Listing[]; tr
             );
           })}
         </div>
+      )}
+      {stopped && !ixError && (
+        <p className="mg-muted mg-small-text">
+          The fund indexer stopped updating {duration((Date.now() - stopped) / 1000)} ago, so a project created since then that no project page links to may be missing here. Balances and actions are unaffected.
+        </p>
       )}
       {ixError && <p className="mg-muted mg-small-text">{ixProblem(ixError, 'Projects no project page links to yet')}</p>}
       {unchecked}
@@ -565,8 +571,11 @@ function SyncStatus() {
   const age = data?.state?.updated_at ? (Date.now() - data.state.updated_at) / 1000 : null;
   const behind = data?.state?.head != null ? data.state.head - data.state.cursor : null;
   const ok = !error && !data?.lastError && age !== null && age < 120;
+  const stopped = ixStoppedAt(data);
   const label = error
     ? 'History unavailable'
+    : stopped
+      ? `History stopped ${duration((Date.now() - stopped) / 1000)} ago`
     : data?.lastError
       ? 'History sync error'
       : age === null
@@ -576,7 +585,7 @@ function SyncStatus() {
           : `History synced ${duration(age)} ago`;
   return (
     <span className="mg-sync">
-      <span className={`mg-sync-dot mg-${ok ? 'ok' : error || data?.lastError ? 'bad' : 'warn'}`} aria-hidden="true" />
+      <span className={`mg-sync-dot mg-${ok ? 'ok' : error || stopped || data?.lastError ? 'bad' : 'warn'}`} aria-hidden="true" />
       {label}
       <InfoTip about="history">
         {H.sync}

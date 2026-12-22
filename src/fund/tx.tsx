@@ -8,13 +8,14 @@
 // approve it in Safe{Wallet} first, so the toast says so instead of waiting.
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { TransactionReceiptNotFoundError, WaitForTransactionReceiptTimeoutError, erc20Abi, type Abi, type Address, type Chain, type Hash, type TransactionReceipt } from 'viem';
+import { BaseError, TransactionReceiptNotFoundError, WaitForTransactionReceiptTimeoutError, erc20Abi, type Abi, type Address, type Chain, type Hash, type TransactionReceipt } from 'viem';
 import { useAccount, useConfig, usePublicClient } from 'wagmi';
 import { switchChain, writeContract } from 'wagmi/actions';
 import { projectAbi, projectFactoryAbi } from './abi';
 import { explain, isAllowanceRefusal } from './errors';
 import { gasLimit } from './gas';
 import { useRefreshProject } from './queries';
+import { isUnreachable } from './stickyFallback';
 
 export interface Call {
   address: Address;
@@ -102,7 +103,7 @@ class Replaced extends Error {
   }
 }
 
-/** Sent, but not confirmed within CONFIRM_WAIT_MS: it may still go through. */
+/** Sent, but not confirmed within CONFIRM_WAIT_MS, or the network stopped answering meanwhile: it may still go through. */
 class Unconfirmed extends Error {
   constructor() {
     super('It may still go through, so check it with the link before sending it again. Reloading this page follows it again.');
@@ -213,7 +214,8 @@ export function TxProvider({ chain, children }: { chain: Chain; children: ReactN
         show(id, label, 'confirmed');
         return receipt;
       } catch (e) {
-        if (!(e instanceof WaitForTransactionReceiptTimeoutError)) throw e;
+        const lost = e instanceof BaseError && Boolean(e.walk(isUnreachable));
+        if (!lost && !(e instanceof WaitForTransactionReceiptTimeoutError)) throw e;
         settled = false;
         throw new Unconfirmed();
       } finally {
@@ -338,7 +340,10 @@ export function TxProvider({ chain, children }: { chain: Chain; children: ReactN
         const [allowance, balance] = await Promise.all([
           client!.readContract({ address: approve.token, abi: erc20Abi, functionName: 'allowance', args: [address, call.address] }),
           client!.readContract({ address: approve.token, abi: erc20Abi, functionName: 'balanceOf', args: [address] }),
-        ]);
+        ]).catch((e) => {
+          show(id, label, 'failed', { detail: explain(e, amount) });
+          throw e;
+        });
         // Short of the token, the call fails like a missing approval would: say so instead of asking for one.
         if (balance < approve.amount) {
           const fmt = amount ?? String;

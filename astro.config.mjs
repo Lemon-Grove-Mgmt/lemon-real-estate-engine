@@ -2,6 +2,7 @@
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import { fileURLToPath } from 'node:url';
+import { securityHeadersIntegration } from './scripts/security-headers.mjs';
 import { clientDir, readClientConfig } from './src/lib/client-dir.mjs';
 
 const site = readClientConfig();
@@ -25,7 +26,7 @@ export default defineConfig({
   // Client uploads, favicon, robots.txt etc. come straight from the client repo.
   publicDir: `${clientDir}/public`,
   // React only runs the wallet pages, so sites without a "fund" block don't load it.
-  integrations: site.fund ? [react(), fundPages] : [],
+  integrations: [...(site.fund ? [react(), fundPages] : []), securityHeadersIntegration(Boolean(site.fund))],
   vite: {
     server: { fs: { allow: ['.', clientDir] } },
     resolve: {
